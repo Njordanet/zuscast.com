@@ -2,6 +2,20 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.9.0] - 2026-12-03
+
+### Severe Weather Alerts, Live Lightning Radar, Timezone Accuracy & Performance Overhaul (`index.html`, `styles.css`, `app.js`)
+- **Severe Weather Alerts Banner & Detail Modal**:
+  - Added an interactive severe weather alert banner and full detail modal displaying official warning headlines, severity, effective windows, and full safety instructions.
+- **Live Lightning Strike Pins & Time-Aligned Radar Probing**:
+  - Added live lightning strike pins directly on the interactive radar map alongside time-aligned radar point probing for storm cells at any scrubber timestamp.
+- **Precipitation-Phase Next-Hour Curves**:
+  - Enhanced the next-hour precipitation graph with distinct rain, snow, and wintry-mix phase curves for clearer short-term storm tracking.
+- **Remote-City Timezone & 10-Day Summary Unit Accuracy**:
+  - Improved remote-city timezone alignment across hourly timelines, radar clocks, and daily forecasts, and fixed temperature unit formatting in the 10-day forecast summary.
+- **Smoother Wind & Accordion Rendering Performance**:
+  - Optimized wind particle rendering and 10-day accordion transitions for smoother frame pacing and lower CPU overhead.
+
 ## [v1.8.2] - 2026-11-17
 
 ### Weather Data Parsing & Daily Temperature Reconciliation Fix (`app.js`)

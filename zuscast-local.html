@@ -18,7 +18,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="zus-build-version" content="v1.8.2" />
+  <meta name="zus-build-version" content="v1.9.0" />
   <title>ZüsCast — Hyperlocal Weather &amp; Down-to-the-Minute Nowcast</title>
   <meta name="description" content="ZüsCast (zuscast.com) — Hyperlocal, down-to-the-minute weather intelligence with Liquid Glass aesthetics." />
   <meta name="theme-color" content="#1d63b8" id="theme-color-meta" />
@@ -502,6 +502,7 @@ body.is-loading .hero-nowcast-grid,
 body.is-loading .hero-card,
 body.is-loading .hero-card > *,
 body.is-loading .nowcast-card,
+body.is-loading .alerts-banner,
 body.is-loading .timeline-card,
 body.is-loading .daily-card,
 body.is-loading .radar-map-card,
@@ -529,6 +530,7 @@ body.is-loading .site-footer {
 
 body.tiles-entering .hero-card,
 body.tiles-entering .nowcast-card,
+body.tiles-entering .alerts-banner,
 body.tiles-entering .timeline-card,
 body.tiles-entering .daily-card,
 body.tiles-entering .radar-map-card,
@@ -1252,6 +1254,10 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
     text-align: center;
   }
 
+  .hero-nowcast-grid.is-dry .hero-coords {
+    text-align: center;
+  }
+
   .hero-nowcast-grid.is-dry .hero-main-display {
     grid-column: 1 / -1;
     justify-content: center;
@@ -1302,6 +1308,40 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .hero-nowcast-grid.is-dry .nowcast-card.is-dry .nowcast-subheadline {
+    font-size: 0.69rem;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero-nowcast-grid.is-dry .nowcast-card.is-dry .nowcast-updated-pill {
+    font-size: 0.58rem;
+    padding: 1.5px 6px;
+  }
+}
+
+.hero-coords {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(224, 242, 254, 0.72);
+  margin-top: 3px;
+}
+
+.nowcast-updated-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2.5px 8.5px;
+  border-radius: var(--radius-pill);
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  color: #bae6fd;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .section-header {
@@ -2421,6 +2461,7 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   right: 12px;
   z-index: 410;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
@@ -5833,6 +5874,445 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
   }
 }
 
+/* NWS Severe Weather Alerts Banner & Detail Sheet (Wave 4b) */
+.alerts-banner[hidden] {
+  display: none !important;
+}
+
+.alerts-banner {
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  border-radius: var(--radius-xl);
+  transition:
+    transform 0.24s var(--spring-bounce),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.alerts-banner:hover {
+  transform: translateY(-1px);
+}
+
+.alerts-banner:active {
+  transform: scale(0.992);
+}
+
+.alerts-banner.severity-extreme,
+.alerts-banner.severity-severe {
+  background: linear-gradient(145deg, rgba(225, 29, 72, 0.26) 0%, rgba(136, 19, 55, 0.2) 100%);
+  border-color: rgba(251, 113, 133, 0.58);
+  box-shadow: var(--glass-specular), 0 14px 32px -10px rgba(225, 29, 72, 0.42);
+}
+
+.alerts-banner.severity-moderate {
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.22) 0%, rgba(146, 64, 14, 0.18) 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: var(--glass-specular), 0 12px 28px -10px rgba(245, 158, 11, 0.34);
+}
+
+.alerts-banner.severity-minor {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.18) 0%, rgba(30, 58, 138, 0.2) 100%);
+  border-color: rgba(125, 211, 252, 0.44);
+}
+
+.alerts-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.alerts-severity-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+}
+
+.severity-extreme .alerts-severity-badge,
+.severity-severe .alerts-severity-badge,
+.alerts-severity-badge.severity-extreme,
+.alerts-severity-badge.severity-severe {
+  background: rgba(225, 29, 72, 0.36);
+  border-color: rgba(253, 164, 175, 0.62);
+  color: #ffe4e6;
+}
+
+.severity-moderate .alerts-severity-badge,
+.alerts-severity-badge.severity-moderate {
+  background: rgba(245, 158, 11, 0.34);
+  border-color: rgba(253, 230, 138, 0.56);
+  color: #fef3c7;
+}
+
+.severity-minor .alerts-severity-badge,
+.alerts-severity-badge.severity-minor {
+  background: rgba(14, 165, 233, 0.26);
+  border-color: rgba(125, 211, 252, 0.5);
+  color: #e0f2fe;
+}
+
+.alerts-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alerts-banner-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alerts-banner-event {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.alerts-count-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+}
+
+.alerts-count-pill[hidden] {
+  display: none !important;
+}
+
+.alerts-banner-headline {
+  font-size: 0.8rem;
+  color: rgba(241, 245, 249, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alerts-banner-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.alerts-banner-expires {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(241, 245, 249, 0.85);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alerts-banner-chevron {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.78);
+  line-height: 1;
+}
+
+/* Alert Detail Modal */
+#alert-detail-modal {
+  z-index: 968;
+}
+
+.alert-modal-sheet {
+  max-width: 680px;
+}
+
+.alert-modal-sheet.severity-extreme,
+.alert-modal-sheet.severity-severe {
+  border-color: rgba(251, 113, 133, 0.5);
+}
+
+.alert-modal-sheet.severity-moderate {
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.alert-modal-sheet.severity-minor {
+  border-color: rgba(125, 211, 252, 0.42);
+}
+
+.alert-modal-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alert-modal-count-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.alert-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alert-detail-card {
+  background: var(--modal-inset-fill, var(--glass-fill-inset));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alert-detail-card.severity-extreme,
+.alert-detail-card.severity-severe {
+  border-color: rgba(251, 113, 133, 0.45);
+  background: linear-gradient(155deg, rgba(136, 19, 55, 0.24) 0%, rgba(14, 24, 48, 0.42) 100%);
+}
+
+.alert-detail-card.severity-moderate {
+  border-color: rgba(251, 191, 36, 0.42);
+  background: linear-gradient(155deg, rgba(146, 64, 14, 0.22) 0%, rgba(14, 24, 48, 0.42) 100%);
+}
+
+.alert-detail-card.severity-minor {
+  border-color: rgba(125, 211, 252, 0.36);
+}
+
+.alert-detail-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alert-detail-event {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.alert-detail-headline {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f8fafc;
+}
+
+.alert-detail-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-time-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alert-time-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.alert-detail-area {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.alert-detail-body {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.alert-detail-instruction {
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 3px solid rgba(251, 191, 36, 0.75);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #fef3c7;
+  white-space: pre-line;
+}
+
+.alert-detail-link {
+  align-self: flex-start;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7dd3fc;
+  text-decoration: none;
+}
+
+.alert-detail-link:hover {
+  text-decoration: underline;
+}
+
+.tile-modal-spread-badge {
+  font-size: 0.66rem;
+  padding: 3px 9px;
+}
+
+/* Interactive GLM Lightning Strike Pins & Tooltips on Leaflet Radar Map */
+.lightning-pin-wrap {
+  background: transparent;
+  border: none;
+}
+
+.lightning-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: transform 0.18s ease;
+}
+
+.lightning-pin:hover {
+  transform: scale(1.22);
+}
+
+.lightning-pin svg {
+  width: 14px;
+  height: 14px;
+  position: relative;
+  z-index: 2;
+}
+
+.lightning-pin-fresh {
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.52) 0%, rgba(250, 204, 21, 0.14) 68%, transparent 100%);
+  color: #fef08a;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.92));
+}
+
+.lightning-pin-fresh::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(253, 224, 71, 0.82);
+  animation: lightningPinPulse 2.1s ease-out infinite;
+}
+
+.lightning-pin-recent {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, transparent 72%);
+  color: #fbbf24;
+  filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.75));
+}
+
+.lightning-pin-old {
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.24) 0%, transparent 72%);
+  color: #cbd5e1;
+  opacity: 0.82;
+}
+
+@keyframes lightningPinPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.leaflet-tooltip.zus-lightning-tooltip,
+.zus-lightning-popup .leaflet-popup-content-wrapper {
+  background: linear-gradient(155deg, rgba(16, 28, 52, 0.86) 0%, rgba(10, 18, 36, 0.82) 100%);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  border-radius: 12px;
+  color: #f8fafc;
+  box-shadow: 0 8px 22px rgba(2, 6, 18, 0.48);
+  padding: 6px 10px;
+}
+
+.zus-lightning-popup .leaflet-popup-tip {
+  background: rgba(12, 22, 42, 0.86);
+}
+
+.zus-lightning-popup .leaflet-popup-content {
+  margin: 0;
+}
+
+.lightning-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lightning-tooltip strong {
+  color: #fef08a;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 640px) {
+  .alerts-banner {
+    padding: 11px 14px;
+    border-radius: 18px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .alerts-banner-right {
+    justify-content: space-between;
+    padding-left: 2px;
+  }
+
+  .alerts-banner-headline {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .alert-detail-times {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Respect Reduced Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -6001,6 +6481,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
               <span>NY • 10007</span>
             </div>
             <h1 class="hero-city" id="hero-city">New York</h1>
+            <div class="hero-submeta hero-coords" id="hero-coords"></div>
           </div>
         </div>
 
@@ -6058,10 +6539,12 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
             </svg>
             Next-Hour Precipitation
           </span>
+          <span class="nowcast-updated-pill" id="nowcast-updated-label">Down to the Minute</span>
         </div>
 
         <div>
           <div class="nowcast-headline" id="nowcast-headline">No precipitation in next hour.</div>
+          <div class="nowcast-subheadline" id="nowcast-subheadline"></div>
         </div>
 
         <div class="nowcast-chart-box" hidden>
@@ -6080,6 +6563,31 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
           </div>
         </div>
       </article>
+    </section>
+
+    <!-- NWS Severe Weather Alerts Banner (Hidden when zero active alerts) -->
+    <section
+      class="alerts-banner liquid-glass"
+      id="weather-alerts-banner"
+      hidden
+      role="button"
+      tabindex="0"
+      aria-label="Active severe weather alert — view details"
+    >
+      <div class="alerts-banner-left">
+        <span class="alerts-severity-badge" id="alerts-banner-severity">ALERT</span>
+        <div class="alerts-banner-copy">
+          <div class="alerts-banner-title-row">
+            <span class="alerts-banner-event" id="alerts-banner-event">Weather Advisory</span>
+            <span class="alerts-count-pill" id="alerts-banner-count" hidden>+1 more</span>
+          </div>
+          <div class="alerts-banner-headline" id="alerts-banner-headline"></div>
+        </div>
+      </div>
+      <div class="alerts-banner-right">
+        <span class="alerts-banner-expires" id="alerts-banner-expires"></span>
+        <span class="alerts-banner-chevron" aria-hidden="true">›</span>
+      </div>
     </section>
 
     <!-- 24-Hour & 10-Day Interactive Connected Curve & Model Envelope Timeline -->
@@ -6187,6 +6695,20 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
                       <span>Wind</span>
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    class="radar-heatmap-chip"
+                    id="radar-heatmap-btn"
+                    aria-pressed="false"
+                    aria-label="Toggle wind speed color field"
+                  >
+                    <span class="radar-heatmap-dot" aria-hidden="true"></span>
+                    <span>Heat</span>
+                  </button>
+                </div>
+                <div class="radar-hud-right" id="radar-hud-right">
+                  <span class="radar-coords-chip" id="radar-coords-label" hidden></span>
+                  <span class="radar-frame-pill" id="radar-frame-label">LIVE</span>
                 </div>
               </div>
 
@@ -6393,7 +6915,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
       </div>
       <div class="footer-right-controls">
         <a href="https://zuscast.com/privacy" class="footer-legal-link">Privacy &amp; Terms</a>
-        <span class="footer-version-badge" id="footer-version-badge">v1.8.2</span>
+        <span class="footer-version-badge" id="footer-version-badge">v1.9.0</span>
         <div id="last-updated">Live Telemetry</div>
         <button type="button" id="unit-toggle-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Toggle Imperial / Metric units">
           °F, mph
@@ -6429,12 +6951,18 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
         <div class="tile-modal-chart-section" id="tile-modal-chart-section">
           <div class="tile-modal-chart-header">
             <span class="section-kicker" id="tile-modal-chart-label">24-Hour Model Envelope</span>
+            <span class="tile-modal-badge tile-modal-spread-badge" id="tile-modal-spread-badge">Model Envelope</span>
           </div>
           <div class="hourly-chart-scroll tile-modal-chart-scroll" id="tile-modal-chart-scroll"></div>
         </div>
 
         <!-- Structured Sub-Metrics Breakdown Grid -->
         <div class="tile-modal-stats-grid" id="tile-modal-stats-grid"></div>
+
+        <div class="tile-modal-footer">
+          <button type="button" class="tile-modal-secondary-btn" id="tile-modal-done-btn">Done</button>
+          <button type="button" class="tile-modal-jump-btn" id="tile-modal-jump-btn">View on 10-Day Forecast Curve ↗</button>
+        </div>
       </div>
     </div>
 
@@ -6488,6 +7016,11 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
 
         <!-- All 11 Pill Metrics Grid -->
         <div class="hour-metrics-grid" id="hour-modal-metrics-grid"></div>
+
+        <div class="tile-modal-footer hour-modal-footer">
+          <span class="hour-modal-kbd-hint">Use ← / → arrow keys to step hours</span>
+          <button type="button" class="tile-modal-secondary-btn" id="hour-modal-done-btn">Done</button>
+        </div>
       </div>
     </div>
 
@@ -6553,6 +7086,35 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NWS Severe Weather Alert Detail Modal / Sheet -->
+    <div class="tile-modal-backdrop" id="alert-detail-modal" hidden aria-modal="true" role="dialog" aria-labelledby="alert-modal-title">
+      <div class="tile-modal-sheet alert-modal-sheet liquid-glass" id="alert-modal-sheet" role="document">
+        <div class="sheet-grabber-bar" id="alert-sheet-grabber-bar" aria-hidden="true">
+          <span class="sheet-grabber-pill"></span>
+        </div>
+
+        <div class="tile-modal-header">
+          <div>
+            <div class="section-kicker" id="alert-modal-kicker">⚠️ OFFICIAL WEATHER ALERT</div>
+            <h2 class="tile-modal-title" id="alert-modal-title">Weather Advisory</h2>
+          </div>
+          <button type="button" class="tile-modal-close" id="alert-modal-close" aria-label="Close weather alert sheet">&times;</button>
+        </div>
+
+        <div class="alert-modal-meta-row">
+          <span class="alerts-severity-badge" id="alert-modal-severity-badge">Severe</span>
+          <span class="tile-modal-badge" id="alert-modal-urgency-badge">Expected</span>
+          <span class="alert-modal-count-label" id="alert-modal-count-label"></span>
+        </div>
+
+        <div class="alert-modal-list" id="alert-modal-list"></div>
+
+        <div class="tile-modal-footer">
+          <button type="button" class="tile-modal-secondary-btn" id="alert-modal-done-btn">Done</button>
         </div>
       </div>
     </div>
@@ -7172,6 +7734,211 @@ function uvAdvice(uv) {
   return "Extreme — Avoid direct midday sun";
 }
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/* Canonical City-Timezone Parsing & Formatting (Immune to Visitor OS Timezone) */
+const _cityTzFormatterCache = new Map();
+
+function getCachedDateFormatter(timeZone, opts = {}) {
+  const key = `${timeZone || "__local__"}|${JSON.stringify(opts)}`;
+  let fmt = _cityTzFormatterCache.get(key);
+  if (!fmt) {
+    const finalOpts = timeZone ? { ...opts, timeZone } : { ...opts };
+    fmt = new Intl.DateTimeFormat("en-US", finalOpts);
+    _cityTzFormatterCache.set(key, fmt);
+    if (_cityTzFormatterCache.size > 64) {
+      const oldest = _cityTzFormatterCache.keys().next().value;
+      _cityTzFormatterCache.delete(oldest);
+    }
+  }
+  return fmt;
+}
+
+function getCityTzContext(overrideCtx = null) {
+  const iana = overrideCtx?.ianaTimezone ?? state.weather?.ianaTimezone ?? null;
+  const offsetRaw = overrideCtx?.utcOffsetSeconds ?? state.weather?.utcOffsetSeconds ?? null;
+  const utcOffsetSeconds =
+    offsetRaw !== null && offsetRaw !== undefined && Number.isFinite(Number(offsetRaw))
+      ? Number(offsetRaw)
+      : null;
+  return { ianaTimezone: iana, utcOffsetSeconds };
+}
+
+function isValidCityIanaTimezone(ianaTimezone, utcOffsetSeconds = null) {
+  if (!ianaTimezone || typeof ianaTimezone !== "string") return false;
+  const trimmed = ianaTimezone.trim();
+  if (!trimmed || trimmed.toLowerCase() === "auto") return false;
+  if (trimmed === "UTC" && utcOffsetSeconds !== null && Number(utcOffsetSeconds) !== 0) {
+    return false;
+  }
+  try {
+    getCachedDateFormatter(trimmed, { hour: "numeric" });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function getCityClockParts(utcMs, tzCtx = null) {
+  const safeMs = Number.isFinite(utcMs) ? utcMs : Date.now();
+  const ctx = getCityTzContext(tzCtx);
+  const pad2 = (n) => (n < 10 ? `0${n}` : String(n));
+
+  if (isValidCityIanaTimezone(ctx.ianaTimezone, ctx.utcOffsetSeconds)) {
+    const parts = getCachedDateFormatter(ctx.ianaTimezone, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(safeMs));
+    const map = {};
+    for (const p of parts) {
+      if (p.type !== "literal") map[p.type] = Number(p.value);
+    }
+    const year = map.year || 1970;
+    const month = map.month || 1;
+    const day = map.day || 1;
+    const hour = (map.hour || 0) % 24;
+    const minute = map.minute || 0;
+    const second = map.second || 0;
+    return {
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      dateKey: `${year}-${pad2(month)}-${pad2(day)}`,
+      hourFrac: hour + minute / 60 + second / 3600,
+    };
+  }
+
+  const d =
+    ctx.utcOffsetSeconds !== null
+      ? new Date(safeMs + ctx.utcOffsetSeconds * 1000)
+      : new Date(safeMs);
+  const useUtc = ctx.utcOffsetSeconds !== null;
+  const year = useUtc ? d.getUTCFullYear() : d.getFullYear();
+  const month = (useUtc ? d.getUTCMonth() : d.getMonth()) + 1;
+  const day = useUtc ? d.getUTCDate() : d.getDate();
+  const hour = useUtc ? d.getUTCHours() : d.getHours();
+  const minute = useUtc ? d.getUTCMinutes() : d.getMinutes();
+  const second = useUtc ? d.getUTCSeconds() : d.getSeconds();
+  return {
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+    dateKey: `${year}-${pad2(month)}-${pad2(day)}`,
+    hourFrac: hour + minute / 60 + second / 3600,
+  };
+}
+
+function parseCityTimeToUtcMs(input, tzCtx = null) {
+  if (input === null || input === undefined || input === "") return null;
+  if (input instanceof Date) {
+    const ms = input.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof input === "number") {
+    return Number.isFinite(input) ? input : null;
+  }
+  let s = String(input).trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) {
+    s = s.replace(/\s+/, "T");
+  }
+  // Explicit timezone offset or UTC Z suffix
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    const norm = s.replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+    const parsed = Date.parse(norm);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  // Naive ISO wall-clock string in target city local time
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (m) {
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    const hh = Number(m[4] || 0);
+    const mm = Number(m[5] || 0);
+    const ss = Number(m[6] || 0);
+    const ctx = getCityTzContext(tzCtx);
+    const fallbackOff =
+      ctx.utcOffsetSeconds !== null ? ctx.utcOffsetSeconds : -new Date().getTimezoneOffset() * 60;
+    let utcGuess = Date.UTC(year, month - 1, day, hh, mm, ss) - fallbackOff * 1000;
+    if (isValidCityIanaTimezone(ctx.ianaTimezone, ctx.utcOffsetSeconds)) {
+      const got = getCityClockParts(utcGuess, {
+        ianaTimezone: ctx.ianaTimezone,
+        utcOffsetSeconds: ctx.utcOffsetSeconds,
+      });
+      const wantedWall = Date.UTC(year, month - 1, day, hh, mm, ss);
+      const gotWall = Date.UTC(got.year, got.month - 1, got.day, got.hour, got.minute, got.second);
+      utcGuess += wantedWall - gotWall;
+    }
+    return utcGuess;
+  }
+  const fallback = Date.parse(s);
+  return Number.isFinite(fallback) ? fallback : null;
+}
+
+function formatCityTime(input, fmtOpts = { hour: "numeric", minute: "2-digit" }, tzCtx = null) {
+  const utcMs = parseCityTimeToUtcMs(input, tzCtx);
+  if (utcMs === null || !Number.isFinite(utcMs)) return "--";
+  const ctx = getCityTzContext(tzCtx);
+  if (isValidCityIanaTimezone(ctx.ianaTimezone, ctx.utcOffsetSeconds)) {
+    return getCachedDateFormatter(ctx.ianaTimezone, fmtOpts).format(new Date(utcMs));
+  }
+  if (ctx.utcOffsetSeconds !== null) {
+    const shifted = new Date(utcMs + ctx.utcOffsetSeconds * 1000);
+    return getCachedDateFormatter("UTC", fmtOpts).format(shifted);
+  }
+  return getCachedDateFormatter(null, fmtOpts).format(new Date(utcMs));
+}
+
+function formatCityDateFromKey(dayKey, fmtOpts = { weekday: "short" }) {
+  if (!dayKey || typeof dayKey !== "string") return "--";
+  const m = dayKey.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "--";
+  const noonUtc = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
+  return getCachedDateFormatter("UTC", fmtOpts).format(noonUtc);
+}
+
+function parseClockParts(iso, tzCtx = null) {
+  if (!iso || typeof iso !== "string") return null;
+  const trimmed = iso.trim();
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    const utcMs = parseCityTimeToUtcMs(trimmed, tzCtx);
+    if (utcMs === null) return null;
+    const p = getCityClockParts(utcMs, tzCtx);
+    const label = formatCityTime(utcMs, { hour: "numeric", minute: "2-digit" }, tzCtx);
+    return { label, frac: p.hourFrac, totalMin: p.hour * 60 + p.minute };
+  }
+  const tIdx = trimmed.indexOf("T");
+  const timePart = tIdx >= 0 ? trimmed.slice(tIdx + 1) : trimmed;
+  const [hStr, mStr] = timePart.split(":");
+  const h = Number(hStr);
+  const m = Number((mStr || "00").slice(0, 2));
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const mPad = m < 10 ? `0${m}` : `${m}`;
+  return { label: `${h12}:${mPad} ${ampm}`, frac: h + m / 60, totalMin: h * 60 + m };
+}
+
 function toggleMobileSearch(forceOpen) {
   const topNav = document.querySelector(".top-nav");
   const firstScreen = document.getElementById("mobile-first-screen");
@@ -7253,11 +8020,59 @@ function renderLocationsStrip() {
 
 const ZUS_API_HTTPS_HOST = "https://api.zuscast.com";
 const ZUS_API_LAN_HOST = "http://192.168.1.65:8000";
-const ZUS_API_HOST =
-  typeof window !== "undefined" && window.location.protocol === "https:"
-    ? ZUS_API_HTTPS_HOST
-    : ZUS_API_LAN_HOST;
+const IS_LOCALHOST_DEV =
+  typeof window !== "undefined" &&
+  window.location.protocol === "http:" &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+const ZUS_API_HOST = IS_LOCALHOST_DEV ? ZUS_API_LAN_HOST : ZUS_API_HTTPS_HOST;
 const ZUS_API_BASE = `${ZUS_API_HOST}/api/v1`;
+
+const WEATHER_CACHE_TTL_MS = 3 * 60 * 1000;
+const weatherResponseCache = new Map();
+let weatherLoadSeqId = 0;
+let weatherAbortController = null;
+let bootWeatherLoaded = false;
+
+function weatherCacheKey(lat, lon) {
+  const rLat = (Math.round(Number(lat) * 50) / 50).toFixed(2);
+  const rLon = (Math.round(Number(lon) * 50) / 50).toFixed(2);
+  return `${rLat},${rLon}`;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs = 4500, externalSignal = null) {
+  if (externalSignal?.aborted) return null;
+  const ctrl = new AbortController();
+  const onExternalAbort = () => ctrl.abort();
+  if (externalSignal) {
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
+
+async function fetchZusApiJson(pathAndQuery, { timeoutMs = 5000, signal = null } = {}) {
+  const primary = await fetchJsonWithTimeout(`${ZUS_API_BASE}${pathAndQuery}`, timeoutMs, signal);
+  if (primary) return primary;
+  if (IS_LOCALHOST_DEV && !signal?.aborted) {
+    return await fetchJsonWithTimeout(
+      `${ZUS_API_HTTPS_HOST}/api/v1${pathAndQuery}`,
+      Math.min(timeoutMs, 3800),
+      signal
+    );
+  }
+  return null;
+}
 
 /* Interactive Züs 1km Doppler Radar & 2-Hour Nowcast Map Controller */
 const dopplerRadarMap = {
@@ -7265,6 +8080,8 @@ const dopplerRadarMap = {
   marker: null,
   scanCircle: null,
   probeMarker: null,
+  lightningLayerGroup: null,
+  lightningData: null,
   probedCoords: null,
   probedTelemetry: null,
   tileLayers: {},
@@ -7294,6 +8111,14 @@ const dopplerRadarMap = {
   _windHeatCanvas: null,
   _windHeatCtx: null,
   _windHeatImgData: null,
+  _windHeatKey: null,
+  _windInView: true,
+  _windViewAnchor: null,
+  _windBoundsCache: null,
+  _syncSeqId: 0,
+  _lastSyncedKey: null,
+  _probeSeqId: 0,
+  _probeResyncTimer: null,
   windRafId: null,
   windParticles: [],
 
@@ -7367,6 +8192,8 @@ const dopplerRadarMap = {
       fillColor: "#38bdf8",
       fillOpacity: 0.95,
     }).addTo(this.map);
+
+    this.lightningLayerGroup = L.layerGroup().addTo(this.map);
 
     // In inline card: click opens expanded modal.
     // In expanded modal: press-and-hold (~500ms) probes point; single tap dismisses an active probe.
@@ -7463,10 +8290,7 @@ const dopplerRadarMap = {
     this.map.on("movestart zoomstart dragstart", cancelHold);
 
     this.map.on("click", () => {
-      if (!this.isModalOpen) {
-        this.openModal();
-        return;
-      }
+      if (!this.isModalOpen) return;
       if (holdFired || Date.now() - lastHoldTs < 450) {
         holdFired = false;
         return;
@@ -7517,35 +8341,45 @@ const dopplerRadarMap = {
       heatmapBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         this.showWindHeatmap = !this.showWindHeatmap;
+        this._windHeatKey = null;
         heatmapBtn.classList.toggle("is-on", this.showWindHeatmap);
         heatmapBtn.setAttribute("aria-pressed", String(this.showWindHeatmap));
+        if (this.layerMode === "wind" || this.layerMode === "both") {
+          this.drawWindCanvasFrame(false);
+        }
       });
     }
 
     this.initRegionalRadarCanvas();
     this.initWindCanvas();
     this.map.on("move zoom viewreset resize", () => {
-      this.renderRegionalRadarCanvas();
-      this.resizeWindCanvas();
-      if (this.layerMode === "wind" || this.layerMode === "both") {
-        this.drawWindCanvasFrame(false);
-      }
+      this.onMapViewportChanged();
     });
     this.setLayerMode("both");
 
-    if (frameEl) {
-      frameEl.addEventListener("click", (e) => {
-        if (this.isModalOpen) return;
-        if (
-          e.target.closest("#radar-controls-bar") ||
-          e.target.closest("#radar-map-controls") ||
-          e.target.closest("#radar-hud-left")
-        ) {
-          return;
-        }
-        this.openModal();
-      });
+    if (typeof IntersectionObserver !== "undefined" && frameEl) {
+      const windObs = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          this._windInView = Boolean(entry && entry.isIntersecting);
+          if (this._windInView || this.isModalOpen) {
+            this.resumeWindIfActive();
+          } else {
+            this.pauseWindLoop();
+          }
+        },
+        { threshold: 0.02 }
+      );
+      windObs.observe(frameEl);
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this.pauseWindLoop();
+      } else {
+        this.resumeWindIfActive();
+      }
+    });
 
     if (radarCardEl) {
       radarCardEl.addEventListener("click", (e) => {
@@ -7553,7 +8387,8 @@ const dopplerRadarMap = {
         if (
           e.target.closest("#radar-controls-bar") ||
           e.target.closest("#radar-map-controls") ||
-          e.target.closest("#radar-hud-left")
+          e.target.closest("#radar-hud-left") ||
+          e.target.closest("#radar-probe-toast")
         ) {
           return;
         }
@@ -7562,7 +8397,6 @@ const dopplerRadarMap = {
     }
 
     if (cardHeaderEl) {
-      cardHeaderEl.addEventListener("click", () => this.openModal());
       cardHeaderEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -7846,6 +8680,15 @@ const dopplerRadarMap = {
     // Adjust active Doppler radar tile opacity based on mode (smooth crossfade between adjacent frames)
     this.applyRadarCrossfadeOpacity();
 
+    if (this.map && this.lightningLayerGroup) {
+      const showLightning = valid !== "wind";
+      if (showLightning && !this.map.hasLayer(this.lightningLayerGroup)) {
+        this.lightningLayerGroup.addTo(this.map);
+      } else if (!showLightning && this.map.hasLayer(this.lightningLayerGroup)) {
+        this.map.removeLayer(this.lightningLayerGroup);
+      }
+    }
+
     // Toggle Wind Streamline & Color Field Canvas (locked to map coordinates)
     if (this.windCanvas) {
       const showWind = valid === "wind" || valid === "both";
@@ -7853,7 +8696,7 @@ const dopplerRadarMap = {
       if (showWind) {
         this.resizeWindCanvas();
         this.drawWindCanvasFrame(false);
-        this.startWindLoop();
+        this.resumeWindIfActive();
       } else {
         this.stopWindLoop();
       }
@@ -7884,6 +8727,8 @@ const dopplerRadarMap = {
       this.windCanvas.width = targetW;
       this.windCanvas.height = targetH;
       this.windCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this._windBoundsCache = null;
+      this._windHeatKey = null;
       if (!this.windParticles.length) {
         this.resetWindParticles(rect.width, rect.height);
       }
@@ -7892,18 +8737,11 @@ const dopplerRadarMap = {
 
   spawnWindParticle(w, h, randomAge = false) {
     const maxAge = 55 + Math.random() * 45;
-    const sx = Math.random() * (w || 600);
-    const sy = Math.random() * (h || 450);
-    let lat = state.location?.latitude ?? 40.7128;
-    let lon = state.location?.longitude ?? -74.006;
-    if (this.map) {
-      const ll = this.map.containerPointToLatLng([sx, sy]);
-      lat = ll.lat;
-      lon = ll.lng;
-    }
+    const x = Math.random() * (w || 600);
+    const y = Math.random() * (h || 450);
     return {
-      lat,
-      lon,
+      x,
+      y,
       age: randomAge ? Math.floor(Math.random() * maxAge) : 0,
       maxAge,
       trail: [],
@@ -7915,9 +8753,84 @@ const dopplerRadarMap = {
     const width = w || rect?.width || 600;
     const height = h || rect?.height || 450;
     const count = window.innerWidth <= 640 ? 125 : 175;
+    this._windViewAnchor = null;
+    this._windBoundsCache = null;
+    this._windHeatKey = null;
     this.windParticles = [];
     for (let i = 0; i < count; i++) {
       this.windParticles.push(this.spawnWindParticle(width, height, true));
+    }
+  },
+
+  syncWindViewportTransform() {
+    if (!this.map || !this.windCanvas) return null;
+    const rect = this.windCanvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    if (!w || !h) return null;
+
+    const zoom = this.map.getZoom();
+    const anchorLat = state.location?.latitude ?? 40.7128;
+    const anchorLon = state.location?.longitude ?? -74.006;
+    const curAnchorPt = this.map.latLngToContainerPoint([anchorLat, anchorLon]);
+    const nw = this.map.containerPointToLatLng([0, 0]);
+    const se = this.map.containerPointToLatLng([w, h]);
+    const bounds = {
+      nwLat: nw.lat,
+      nwLon: nw.lng,
+      dLat: se.lat - nw.lat,
+      dLon: se.lng - nw.lng,
+      w,
+      h,
+    };
+    this._windBoundsCache = bounds;
+
+    const prev = this._windViewAnchor;
+    if (prev && prev.anchorLat === anchorLat && prev.anchorLon === anchorLon) {
+      if (prev.zoom === zoom) {
+        const dx = curAnchorPt.x - prev.x;
+        const dy = curAnchorPt.y - prev.y;
+        if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
+          for (let i = 0; i < this.windParticles.length; i++) {
+            const p = this.windParticles[i];
+            p.x += dx;
+            p.y += dy;
+            for (let t = 0; t < p.trail.length; t++) {
+              p.trail[t].x += dx;
+              p.trail[t].y += dy;
+            }
+          }
+        }
+      } else {
+        const scale = Math.pow(2, zoom - prev.zoom);
+        for (let i = 0; i < this.windParticles.length; i++) {
+          const p = this.windParticles[i];
+          p.x = curAnchorPt.x + (p.x - prev.x) * scale;
+          p.y = curAnchorPt.y + (p.y - prev.y) * scale;
+          for (let t = 0; t < p.trail.length; t++) {
+            p.trail[t].x = curAnchorPt.x + (p.trail[t].x - prev.x) * scale;
+            p.trail[t].y = curAnchorPt.y + (p.trail[t].y - prev.y) * scale;
+          }
+        }
+      }
+    }
+
+    this._windViewAnchor = {
+      anchorLat,
+      anchorLon,
+      x: curAnchorPt.x,
+      y: curAnchorPt.y,
+      zoom,
+    };
+    return bounds;
+  },
+
+  onMapViewportChanged() {
+    this.renderRegionalRadarCanvas();
+    this.resizeWindCanvas();
+    this.syncWindViewportTransform();
+    if (this.layerMode === "wind" || this.layerMode === "both") {
+      this.drawWindCanvasFrame(false);
     }
   },
 
@@ -8024,10 +8937,26 @@ const dopplerRadarMap = {
     };
   },
 
+  resumeWindIfActive() {
+    if (
+      !document.hidden &&
+      (this._windInView || this.isModalOpen) &&
+      (this.layerMode === "wind" || this.layerMode === "both")
+    ) {
+      this.startWindLoop();
+    }
+  },
+
   startWindLoop() {
-    if (this.windRafId) return;
+    if (this.windRafId || document.hidden) return;
+    if (!this._windInView && !this.isModalOpen) return;
+    if (this.layerMode !== "wind" && this.layerMode !== "both") return;
     const step = () => {
-      if (this.layerMode !== "wind" && this.layerMode !== "both") {
+      if (
+        document.hidden ||
+        (!this._windInView && !this.isModalOpen) ||
+        (this.layerMode !== "wind" && this.layerMode !== "both")
+      ) {
         this.windRafId = null;
         return;
       }
@@ -8037,11 +8966,15 @@ const dopplerRadarMap = {
     this.windRafId = requestAnimationFrame(step);
   },
 
-  stopWindLoop() {
+  pauseWindLoop() {
     if (this.windRafId) {
       cancelAnimationFrame(this.windRafId);
       this.windRafId = null;
     }
+  },
+
+  stopWindLoop() {
+    this.pauseWindLoop();
     if (this.windCanvas && this.windCtx) {
       const rect = this.windCanvas.getBoundingClientRect();
       this.windCtx.clearRect(0, 0, rect.width || 800, rect.height || 600);
@@ -8059,6 +8992,12 @@ const dopplerRadarMap = {
       this.resetWindParticles(w, h);
     }
 
+    const bounds =
+      this._windBoundsCache && this._windBoundsCache.w === w && this._windBoundsCache.h === h
+        ? this._windBoundsCache
+        : this.syncWindViewportTransform();
+    if (!bounds) return;
+
     const ctx = this.windCtx;
     ctx.clearRect(0, 0, w, h);
 
@@ -8068,7 +9007,7 @@ const dopplerRadarMap = {
         ? this.currentOffsetMinutes
         : Number(frame.offsetMinutes || 0);
 
-    // 1. Geographically-Anchored Smooth Bilinear Wind-Speed Color Field (when enabled)
+    // 1. Geographically-Anchored Smooth Bilinear Wind-Speed Color Field (cached by viewport + offset)
     if (this.showWindHeatmap) {
       const cols = 36;
       const rows = 22;
@@ -8079,26 +9018,28 @@ const dopplerRadarMap = {
         this._windHeatCtx = this._windHeatCanvas.getContext("2d");
         this._windHeatImgData = this._windHeatCtx.createImageData(cols, rows);
       }
-      const imgData = this._windHeatImgData.data;
-      const alphaScale = this.layerMode === "both" ? 0.72 : 1.0;
+      const heatKey = `${bounds.nwLat.toFixed(3)}_${bounds.nwLon.toFixed(3)}_${this.map.getZoom()}_${offsetMin}_${w}x${h}_${this.layerMode}`;
+      if (this._windHeatKey !== heatKey) {
+        this._windHeatKey = heatKey;
+        const imgData = this._windHeatImgData.data;
+        const alphaScale = this.layerMode === "both" ? 0.72 : 1.0;
 
-      let ptr = 0;
-      for (let r = 0; r < rows; r++) {
-        const sy = (r / (rows - 1)) * h;
-        const latRow = this.map.containerPointToLatLng([0, sy]).lat;
-        for (let c = 0; c < cols; c++) {
-          const sx = (c / (cols - 1)) * w;
-          const lonCol = this.map.containerPointToLatLng([sx, sy]).lng;
-          const { speedKmh } = this.sampleWindField(latRow, lonCol, offsetMin);
-          const [cr, cg, cb] = this.windColorRgb(speedKmh);
-          const rawAlpha = Math.min(0.27, Math.max(0.045, (speedKmh - 6) / 205)) * alphaScale;
-          imgData[ptr++] = cr;
-          imgData[ptr++] = cg;
-          imgData[ptr++] = cb;
-          imgData[ptr++] = Math.round(rawAlpha * 255);
+        let ptr = 0;
+        for (let r = 0; r < rows; r++) {
+          const latRow = bounds.nwLat + (r / (rows - 1)) * bounds.dLat;
+          for (let c = 0; c < cols; c++) {
+            const lonCol = bounds.nwLon + (c / (cols - 1)) * bounds.dLon;
+            const { speedKmh } = this.sampleWindField(latRow, lonCol, offsetMin);
+            const [cr, cg, cb] = this.windColorRgb(speedKmh);
+            const rawAlpha = Math.min(0.27, Math.max(0.045, (speedKmh - 6) / 205)) * alphaScale;
+            imgData[ptr++] = cr;
+            imgData[ptr++] = cg;
+            imgData[ptr++] = cb;
+            imgData[ptr++] = Math.round(rawAlpha * 255);
+          }
         }
+        this._windHeatCtx.putImageData(this._windHeatImgData, 0, 0);
       }
-      this._windHeatCtx.putImageData(this._windHeatImgData, 0, 0);
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
@@ -8106,7 +9047,7 @@ const dopplerRadarMap = {
       ctx.restore();
     }
 
-    // 2. Geographically-Anchored Animated Wind Streamline Particles (locked 1:1 to map coordinates)
+    // 2. Viewport Screen-Space Streamline Particles (pan/zoom locked via anchor transform — 0 per-particle projections)
     const zoomScale = Math.max(
       0.55,
       Math.min(2.15, Math.pow(1.18, this.map.getZoom() - this.baseZoom))
@@ -8116,68 +9057,60 @@ const dopplerRadarMap = {
     ctx.lineCap = "round";
     for (let i = 0; i < this.windParticles.length; i++) {
       let p = this.windParticles[i];
-      if (typeof p.lat !== "number" || typeof p.lon !== "number") {
+      if (typeof p.x !== "number" || typeof p.y !== "number") {
         p = this.spawnWindParticle(w, h, true);
         this.windParticles[i] = p;
       }
 
-      let pt = this.map.latLngToContainerPoint([p.lat, p.lon]);
-
-      // If map panning/zooming pushed particle outside viewport, wrap it into the newly exposed edge
-      if (pt.x < -24 || pt.x > w + 24 || pt.y < -24 || pt.y > h + 24) {
-        const wx = ((pt.x % w) + w) % w;
-        const wy = ((pt.y % h) + h) % h;
-        const wrappedLl = this.map.containerPointToLatLng([wx, wy]);
-        p.lat = wrappedLl.lat;
-        p.lon = wrappedLl.lng;
+      // Wrap particle into viewport if panning/zooming pushed it outside
+      if (p.x < -24 || p.x > w + 24 || p.y < -24 || p.y > h + 24) {
+        p.x = ((p.x % w) + w) % w;
+        p.y = ((p.y % h) + h) % h;
         p.trail = [];
-        pt = L.point(wx, wy);
       }
 
-      const { vx, vy, speedKmh } = this.sampleWindField(p.lat, p.lon, offsetMin);
+      const lat = bounds.nwLat + (p.y / h) * bounds.dLat;
+      const lon = bounds.nwLon + (p.x / w) * bounds.dLon;
+      const { vx, vy } = this.sampleWindField(lat, lon, offsetMin);
 
       if (advance) {
-        p.trail.push({ lat: p.lat, lon: p.lon, speedKmh });
+        p.trail.push({ x: p.x, y: p.y });
         if (p.trail.length > 22) p.trail.shift();
 
-        const nextX = pt.x + vx * zoomScale;
-        const nextY = pt.y + vy * zoomScale;
+        p.x += vx * zoomScale;
+        p.y += vy * zoomScale;
         p.age++;
 
         if (
           p.age >= p.maxAge ||
-          nextX < -18 ||
-          nextX > w + 18 ||
-          nextY < -18 ||
-          nextY > h + 18
+          p.x < -18 ||
+          p.x > w + 18 ||
+          p.y < -18 ||
+          p.y > h + 18
         ) {
           this.windParticles[i] = this.spawnWindParticle(w, h, false);
           continue;
         }
-
-        const nextLl = this.map.containerPointToLatLng([nextX, nextY]);
-        p.lat = nextLl.lat;
-        p.lon = nextLl.lng;
       }
 
-      if (p.trail.length > 3) {
+      const n = p.trail.length;
+      if (n > 3) {
         const lifeFade = Math.sin((Math.min(p.age, p.maxAge) / p.maxAge) * Math.PI);
         if (lifeFade > 0.04) {
-          const n = p.trail.length;
           const modeOpacityScale = this.layerMode === "both" ? 0.36 : 0.46;
-          let prevScreenPt = this.map.latLngToContainerPoint([p.trail[0].lat, p.trail[0].lon]);
+          let prevPt = p.trail[0];
           for (let t = 1; t < n; t++) {
-            const curScreenPt = this.map.latLngToContainerPoint([p.trail[t].lat, p.trail[t].lon]);
+            const curPt = p.trail[t];
             const frac = t / (n - 1);
             const fade = Math.pow(frac, 1.65) * Math.sin(frac * Math.PI * 0.85 + 0.15);
             const alpha = fade * lifeFade * modeOpacityScale;
             ctx.strokeStyle = `rgba(248, 250, 252, ${alpha.toFixed(3)})`;
             ctx.lineWidth = 0.45 + frac * 0.85;
             ctx.beginPath();
-            ctx.moveTo(prevScreenPt.x, prevScreenPt.y);
-            ctx.lineTo(curScreenPt.x, curScreenPt.y);
+            ctx.moveTo(prevPt.x, prevPt.y);
+            ctx.lineTo(curPt.x, curPt.y);
             ctx.stroke();
-            prevScreenPt = curScreenPt;
+            prevPt = curPt;
           }
         }
       }
@@ -8186,6 +9119,7 @@ const dopplerRadarMap = {
   },
 
   openModal() {
+    if (this.isModalOpen) return;
     const modal = document.getElementById("radar-detail-modal");
     const sheet = document.getElementById("radar-modal-sheet");
     const modalSlot = document.getElementById("radar-modal-map-slot");
@@ -8220,9 +9154,11 @@ const dopplerRadarMap = {
       if (this.map) this.map.invalidateSize({ pan: false, animate: false });
       this.resizeWindCanvas();
       this.resetWindParticles();
+      this.syncWindViewportTransform();
       this.updateScrubberBubble();
       if (this.layerMode === "wind" || this.layerMode === "both") {
         this.drawWindCanvasFrame(false);
+        this.resumeWindIfActive();
       }
     };
     requestAnimationFrame(syncCanvases);
@@ -8254,6 +9190,7 @@ const dopplerRadarMap = {
       this.map.invalidateSize({ pan: false, animate: false });
       this.resizeWindCanvas();
       this.resetWindParticles();
+      this.syncWindViewportTransform();
       this.updateScrubberBubble();
       if (this.layerMode === "wind" || this.layerMode === "both") {
         this.drawWindCanvasFrame(false);
@@ -8262,6 +9199,7 @@ const dopplerRadarMap = {
         if (this.map) this.map.invalidateSize({ pan: false, animate: false });
         this.resizeWindCanvas();
         this.resetWindParticles();
+        this.syncWindViewportTransform();
         this.updateScrubberBubble();
         if (this.layerMode === "wind" || this.layerMode === "both") {
           this.drawWindCanvasFrame(false);
@@ -8269,11 +9207,17 @@ const dopplerRadarMap = {
       }, 120);
     }
 
+    if (!this._windInView) {
+      this.pauseWindLoop();
+    }
+
     const tileModal = document.getElementById("tile-detail-modal");
     const hourModal = document.getElementById("hour-detail-modal");
+    const alertModal = document.getElementById("alert-detail-modal");
     if (
       (!tileModal || tileModal.hasAttribute("hidden")) &&
-      (!hourModal || hourModal.hasAttribute("hidden"))
+      (!hourModal || hourModal.hasAttribute("hidden")) &&
+      (!alertModal || alertModal.hasAttribute("hidden"))
     ) {
       document.body.classList.remove("modal-open");
     }
@@ -8658,6 +9602,84 @@ const dopplerRadarMap = {
     });
   },
 
+  formatPrecipPhaseLabel(phase) {
+    switch (String(phase || "").toLowerCase()) {
+      case "snow":
+        return "Snow";
+      case "sleet":
+      case "freezing_rain":
+      case "mix":
+        return "Sleet / Mix";
+      case "hail":
+        return "Hail";
+      case "convective_rain":
+        return "Storm Rain";
+      case "rain":
+        return "Rain";
+      default:
+        return "";
+    }
+  },
+
+  renderLightningStrikes(lightningData) {
+    this.lightningData = lightningData || null;
+    if (!this.map || !this.lightningLayerGroup) return;
+    this.lightningLayerGroup.clearLayers();
+
+    const strikes = Array.isArray(lightningData?.strikes) ? lightningData.strikes : [];
+    if (!strikes.length) return;
+
+    const nowMs = Date.now();
+    strikes.slice(0, 60).forEach((strike) => {
+      const sLat = Number(strike.latitude);
+      const sLon = Number(strike.longitude);
+      if (!Number.isFinite(sLat) || !Number.isFinite(sLon)) return;
+
+      const strikeMs = parseCityTimeToUtcMs(strike.timestamp) ?? nowMs;
+      const ageMin = Math.max(0, (nowMs - strikeMs) / 60000);
+      const tierCls =
+        ageMin <= 15
+          ? "lightning-pin-fresh"
+          : ageMin <= 35
+          ? "lightning-pin-recent"
+          : "lightning-pin-old";
+
+      const distKm = Number(strike.distanceKm ?? 0);
+      const distStr = state.useImperial
+        ? `${(distKm * 0.621371).toFixed(1)} mi`
+        : `${distKm.toFixed(1)} km`;
+      const kaVal = Number(strike.intensityKa ?? 0);
+      const kaStr = `${kaVal > 0 ? "+" : ""}${kaVal.toFixed(1)} kA`;
+      const timeStr = formatCityTime(strikeMs, { hour: "numeric", minute: "2-digit" });
+
+      const icon = L.divIcon({
+        className: "lightning-pin-wrap",
+        html: `<div class="lightning-pin ${tierCls}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4.5 13.5h6L9 22l10.5-12h-6L13 2z"/></svg></div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+
+      const tooltipHtml = `<div class="lightning-tooltip"><strong>⚡ Lightning Strike</strong><span>${escapeHtml(
+        distStr
+      )} away &bull; ${escapeHtml(kaStr)}</span><span>${escapeHtml(timeStr)}</span></div>`;
+
+      const marker = L.marker([sLat, sLon], {
+        icon,
+        zIndexOffset: 380,
+      });
+      marker.bindTooltip(tooltipHtml, {
+        direction: "top",
+        offset: [0, -8],
+        className: "zus-lightning-tooltip",
+      });
+      marker.bindPopup(tooltipHtml, {
+        className: "zus-lightning-popup",
+        closeButton: false,
+      });
+      this.lightningLayerGroup.addLayer(marker);
+    });
+  },
+
   updateProbeToastText(lat, lon, tel) {
     const textEl = document.getElementById("radar-probe-text");
     if (!textEl) return;
@@ -8683,19 +9705,33 @@ const dopplerRadarMap = {
 
     let precipCategory = "Clear";
     let rateMmHr = 0;
+    let dbzTag = "";
+    const phaseLabel = this.formatPrecipPhaseLabel(tel?.radarPrecipPhase);
 
-    if (tel && typeof tel.currentDbz === "number" && tel.currentDbz >= 10) {
-      precipCategory =
+    if (
+      tel &&
+      typeof tel.currentDbz === "number" &&
+      (tel.currentDbz >= 8.0 || (tel.precipRateMmHr ?? 0) > 0.02)
+    ) {
+      const baseCat =
         tel.intensityCategory && tel.intensityCategory !== "Clear"
           ? tel.intensityCategory
           : this.classifyDbz(tel.currentDbz);
+      precipCategory =
+        phaseLabel && !baseCat.toLowerCase().includes(phaseLabel.toLowerCase())
+          ? `${baseCat} (${phaseLabel})`
+          : baseCat;
       rateMmHr =
         typeof tel.precipRateMmHr === "number" && tel.precipRateMmHr > 0
           ? tel.precipRateMmHr
           : this.mmHrFromDbz(tel.currentDbz);
+      if (tel.currentDbz >= 8.0) {
+        dbzTag = ` • ${Math.round(tel.currentDbz)} dBZ`;
+      }
     } else if (typeof surf?.precipMm === "number" && surf.precipMm > 0) {
       rateMmHr = surf.precipMm;
-      precipCategory = rateMmHr >= 7.5 ? "Heavy Rain" : rateMmHr >= 2.5 ? "Moderate Rain" : "Light Rain";
+      precipCategory =
+        rateMmHr >= 7.5 ? "Heavy Rain" : rateMmHr >= 2.5 ? "Moderate Rain" : "Light Rain";
     }
 
     let precipStatusStr = "Clear";
@@ -8703,16 +9739,20 @@ const dopplerRadarMap = {
       const rateFormatted = state.useImperial
         ? `${Math.max(0.01, Number((rateMmHr / 25.4).toFixed(2))).toFixed(2)} in/hr`
         : `${Math.max(0.1, Number(rateMmHr.toFixed(1))).toFixed(1)} mm/hr`;
-      precipStatusStr = `${precipCategory} • ${rateFormatted}`;
+      precipStatusStr = `${precipCategory}${dbzTag} • ${rateFormatted}`;
+    } else if (precipCategory !== "Clear") {
+      precipStatusStr = `${precipCategory}${dbzTag}`;
     }
 
     const latLabel = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}`;
     const lonLabel = `${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
-    textEl.textContent = `${latLabel}, ${lonLabel}  •  Temp ${tempStr}  •  Wind ${windStr}  •  Precip: ${precipStatusStr}`;
+    const offsetTag = offsetMin !== 0 ? ` [${this.formatInterpolatedOffsetLabel(offsetMin)}]` : "";
+    textEl.textContent = `${latLabel}, ${lonLabel}${offsetTag}  •  Temp ${tempStr}  •  Wind ${windStr}  •  Precip: ${precipStatusStr}`;
   },
 
   async probePoint(lat, lon) {
     if (!this.map) return;
+    const probeSeq = ++this._probeSeqId;
     this.probedCoords = { lat, lon };
     this.probedSurface = null;
     if (!this.probeMarker) {
@@ -8731,6 +9771,9 @@ const dopplerRadarMap = {
     if (toastEl) toastEl.removeAttribute("hidden");
     this.updateProbeToastText(lat, lon, null);
 
+    const frame = this.frames[this.currentIndex] || { offsetMinutes: 0 };
+    const offsetMin = Math.round(Number(frame.offsetMinutes || 0));
+
     const fetchSurfacePromise = (async () => {
       try {
         const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(
@@ -8738,18 +9781,15 @@ const dopplerRadarMap = {
         )}&longitude=${lon.toFixed(
           4
         )}&current=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm`;
-        const omResp = await fetch(omUrl);
-        if (omResp.ok) {
-          const omData = await omResp.json();
-          const cur = omData?.current;
-          if (cur && typeof cur.temperature_2m === "number") {
-            return {
-              tempC: cur.temperature_2m,
-              windSpeedKmh: Math.max(0, Number(cur.wind_speed_10m ?? 0)),
-              windCompass: compassDirection(Number(cur.wind_direction_10m ?? 0)),
-              precipMm: Math.max(0, Number(cur.precipitation ?? 0)),
-            };
-          }
+        const omData = await fetchJsonWithTimeout(omUrl, 3600);
+        const cur = omData?.current;
+        if (cur && typeof cur.temperature_2m === "number") {
+          return {
+            tempC: cur.temperature_2m,
+            windSpeedKmh: Math.max(0, Number(cur.wind_speed_10m ?? 0)),
+            windCompass: compassDirection(Number(cur.wind_direction_10m ?? 0)),
+            precipMm: Math.max(0, Number(cur.precipitation ?? 0)),
+          };
         }
       } catch (_) {}
       return null;
@@ -8757,23 +9797,19 @@ const dopplerRadarMap = {
 
     const fetchRadarPromise = (async () => {
       if (this.layerMode === "wind") return this.telemetry;
-      try {
-        const resp = await fetch(
-          `${ZUS_API_BASE}/radar/point?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`
-        );
-        if (resp.ok) {
-          return await resp.json();
-        }
-      } catch (_) {
-        // Fallback to HTTPS 1km NEXRAD tile sampling when on https://zuscast.com
-      }
+      const pointTel = await fetchZusApiJson(
+        `/radar/point?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&offset_minutes=${offsetMin}`,
+        { timeoutMs: 3600 }
+      );
+      if (pointTel) return pointTel;
       return await this.sampleHttpsNexradTelemetry(lat, lon);
     })();
 
     const [surface, tel] = await Promise.all([fetchSurfacePromise, fetchRadarPromise]);
 
-    // Guard against stale async completion if user cleared or moved probe
+    // Guard against stale async completion if user cleared, scrubbed, or moved probe
     if (
+      probeSeq !== this._probeSeqId ||
       !this.probedCoords ||
       Math.abs(this.probedCoords.lat - lat) > 0.0001 ||
       Math.abs(this.probedCoords.lon - lon) > 0.0001
@@ -8788,6 +9824,8 @@ const dopplerRadarMap = {
   },
 
   clearProbe() {
+    clearTimeout(this._probeResyncTimer);
+    this._probeSeqId++;
     this.probedCoords = null;
     this.probedTelemetry = null;
     this.probedSurface = null;
@@ -8806,7 +9844,7 @@ const dopplerRadarMap = {
     const baseTs = liveFrame?.timestamp || Math.floor(Date.now() / 1000);
     const fallbackUrl =
       options.tileUrlTemplate ||
-      "https://api.zuscast.com/api/v1/radar/tiles/latest/{z}/{x}/{y}.png?v=11";
+      `${ZUS_API_BASE}/radar/tiles/latest/{z}/{x}/{y}.png?v=11`;
     const maxNativeZoom = options.maxNativeZoom || liveFrame?.maxNativeZoom || 8;
     const isRainViewer = Boolean(options.isRainViewer || liveFrame?.isRainViewer);
     const maxExistingOffset = Math.max(0, ...frames.map((f) => Number(f.offsetMinutes) || 0));
@@ -8860,7 +9898,7 @@ const dopplerRadarMap = {
           isRainViewer,
           maxNativeZoom,
           tileUrlTemplate: useTenHour
-            ? `https://api.zuscast.com/api/v1/radar/tiles/nowcast_p${ft.offset}m/{z}/{x}/{y}.png?v=11`
+            ? `${ZUS_API_BASE}/radar/tiles/nowcast_p${ft.offset}m/{z}/{x}/{y}.png?v=11`
             : fallbackUrl,
         });
       }
@@ -8868,11 +9906,13 @@ const dopplerRadarMap = {
     return out.sort((a, b) => Number(a.offsetMinutes) - Number(b.offsetMinutes));
   },
 
-  async syncForLocation(lat, lon) {
+  async syncForLocation(lat, lon, externalSignal = null) {
+    const syncSeq = ++this._syncSeqId;
     if (!this.map && typeof L !== "undefined") {
       this.init();
     }
     this.clearProbe();
+    this.renderLightningStrikes(null);
     this.updateInteropLinks(lat, lon);
     this.updateCoordsHudLabel();
 
@@ -8882,83 +9922,80 @@ const dopplerRadarMap = {
       if (this.marker) this.marker.setLatLng([lat, lon]);
       if (this.scanCircle) this.scanCircle.setLatLng([lat, lon]);
       this.resetWindParticles();
+      this.syncWindViewportTransform();
     }
 
     const inConus = this.isConusLocation(lat, lon);
     this._regionalPackBounds = null;
     this._regionalPackImages = null;
+    this._lastSyncedKey = weatherCacheKey(lat, lon);
 
-    // 1. Try ZüsAPI 1km CONUS Master Grid & Single-Canvas Regional Pack on panda first (CONUS locations)
+    // 1. Try Züs 1km CONUS Master Grid & Single-Canvas Regional Pack first (CONUS locations)
     if (inConus) {
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000);
-        const [manifestResp, packResp] = await Promise.all([
-          fetch(`${ZUS_API_BASE}/radar/manifest?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
-            signal: controller.signal,
+        const [data, packData] = await Promise.all([
+          fetchZusApiJson(`/radar/manifest?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
+            timeoutMs: 7500,
+            signal: externalSignal,
           }),
-          fetch(`${ZUS_API_BASE}/radar/regional_pack?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
-            signal: controller.signal,
-          }).catch(() => null),
+          fetchZusApiJson(`/radar/regional_pack?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
+            timeoutMs: 7500,
+            signal: externalSignal,
+          }),
         ]);
-        clearTimeout(timeout);
+        if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
 
-        if (packResp && packResp.ok) {
-          const packData = await packResp.json();
-          if (packData && packData.inConus && packData.bounds && packData.images) {
-            const decodedMap = {};
-            const entries = Object.entries(packData.images);
-            await Promise.all(
-              entries.map(async ([fid, b64]) => {
-                if (!b64) {
-                  decodedMap[fid] = null;
-                  return;
-                }
-                const img = new Image();
-                img.src = "data:image/png;base64," + b64;
-                try {
-                  if (img.decode) await img.decode();
-                  else await new Promise((r) => { img.onload = r; img.onerror = r; });
-                } catch (_) {}
-                decodedMap[fid] = img;
-              })
-            );
-            this._regionalPackBounds = packData.bounds;
-            this._regionalPackImages = decodedMap;
-          }
+        if (packData && packData.inConus && packData.bounds && packData.images) {
+          const decodedMap = {};
+          const entries = Object.entries(packData.images);
+          await Promise.all(
+            entries.map(async ([fid, b64]) => {
+              if (!b64) {
+                decodedMap[fid] = null;
+                return;
+              }
+              const img = new Image();
+              img.src = "data:image/png;base64," + b64;
+              try {
+                if (img.decode) await img.decode();
+                else await new Promise((r) => { img.onload = r; img.onerror = r; });
+              } catch (_) {}
+              decodedMap[fid] = img;
+            })
+          );
+          if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
+          this._regionalPackBounds = packData.bounds;
+          this._regionalPackImages = decodedMap;
         }
 
-        if (manifestResp.ok) {
-          const data = await manifestResp.json();
-          if (Array.isArray(data.frames) && data.frames.length > 0) {
-            const normalizedFrames = data.frames.map((f) => ({
-              ...f,
-              maxNativeZoom: 8,
-              tileUrlTemplate: (
-                typeof f.tileUrlTemplate === "string" &&
-                window.location.protocol === "https:" &&
-                f.tileUrlTemplate.startsWith("http://")
-                  ? "https://" + f.tileUrlTemplate.slice("http://".length)
-                  : f.tileUrlTemplate
-              ).replace(/\?v=\d+/, "?v=11"),
-            }));
-            this.allFrames = this.ensureTwoHourNowcastFrames(normalizedFrames, {
-              maxNativeZoom: 8,
-              isConusTenHour: true,
-            });
-            this.telemetry = data.localTelemetry || null;
-            this.cacheStats = data.cacheStats || null;
-            this.applyHorizonFilter(false);
-            this.renderTelemetryStrip(data.localTelemetry);
-            return data.localTelemetry;
-          }
+        if (data && Array.isArray(data.frames) && data.frames.length > 0) {
+          const normalizedFrames = data.frames.map((f) => ({
+            ...f,
+            maxNativeZoom: 8,
+            tileUrlTemplate: (
+              typeof f.tileUrlTemplate === "string" &&
+              window.location.protocol === "https:" &&
+              f.tileUrlTemplate.startsWith("http://")
+                ? "https://" + f.tileUrlTemplate.slice("http://".length)
+                : f.tileUrlTemplate
+            ).replace(/\?v=\d+/, "?v=11"),
+          }));
+          this.allFrames = this.ensureTwoHourNowcastFrames(normalizedFrames, {
+            maxNativeZoom: 8,
+            isConusTenHour: true,
+          });
+          this.telemetry = data.localTelemetry || null;
+          this.cacheStats = data.cacheStats || null;
+          this.applyHorizonFilter(false);
+          this.renderTelemetryStrip(data.localTelemetry);
+          return data.localTelemetry;
         }
-      } catch (_) {
-        // On https://zuscast.com, browsers block http://192.168.1.65:8000 (Mixed Content) -> use HTTPS 1km CONUS Core
-      }
+      } catch (_) {}
     }
 
-    // 2. HTTPS 1km CONUS ZüsAPI Tile Fallback (-45m to +10h)
+    if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
+
+    // 2. HTTPS 1km CONUS Züs Tile Fallback (-45m to +10h)
     if (inConus) {
       const nowSec = Math.floor(Math.floor(Date.now() / 1000) / 120) * 120;
       const steps = [
@@ -9000,10 +10037,11 @@ const dopplerRadarMap = {
         isFuture: s.future,
         useZusCanvasLut: false,
         maxNativeZoom: 8,
-        tileUrlTemplate: `https://api.zuscast.com/api/v1/radar/tiles/${s.id}/{z}/{x}/{y}.png?v=11`,
+        tileUrlTemplate: `${ZUS_API_BASE}/radar/tiles/${s.id}/{z}/{x}/{y}.png?v=11`,
       }));
 
       const httpsTel = await this.sampleHttpsNexradTelemetry(lat, lon);
+      if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
       this.telemetry = httpsTel;
       this.applyHorizonFilter(false);
       this.renderTelemetryStrip(httpsTel);
@@ -9012,9 +10050,13 @@ const dopplerRadarMap = {
 
     // 3. International Fallback outside CONUS: RainViewer public radar frames (maxNativeZoom: 7)
     try {
-      const rvResp = await fetch("https://api.rainviewer.com/public/weather-maps.json");
-      if (rvResp.ok) {
-        const rvData = await rvResp.json();
+      const rvData = await fetchJsonWithTimeout(
+        "https://api.rainviewer.com/public/weather-maps.json",
+        4500,
+        externalSignal
+      );
+      if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
+      if (rvData) {
         const host = rvData.host || "https://tilecache.rainviewer.com";
         const past = (rvData.radar?.past || []).slice(-6);
         const nowcast = rvData.radar?.nowcast || [];
@@ -9444,13 +10486,13 @@ const dopplerRadarMap = {
       slider.classList.toggle("is-future", isFutureFrame);
     }
 
-    const clockDate =
+    const clockMs =
       offsetMin === 0
-        ? new Date()
+        ? Date.now()
         : frame.timestamp
-        ? new Date(frame.timestamp * 1000)
-        : new Date(Date.now() + offsetMin * 60000);
-    const frameClock = clockDate.toLocaleTimeString([], {
+        ? frame.timestamp * 1000
+        : Date.now() + offsetMin * 60000;
+    const frameClock = formatCityTime(clockMs, {
       hour: "numeric",
       minute: "2-digit",
     });
@@ -9484,6 +10526,38 @@ const dopplerRadarMap = {
           this.probedTelemetry
         );
       }
+    }
+
+    if (this.probedCoords && this.layerMode !== "wind" && !this.isPlaying) {
+      const pLat = this.probedCoords.lat;
+      const pLon = this.probedCoords.lon;
+      const reqOffset = Math.round(offsetMin);
+      clearTimeout(this._probeResyncTimer);
+      this._probeResyncTimer = setTimeout(async () => {
+        if (
+          !this.probedCoords ||
+          Math.abs(this.probedCoords.lat - pLat) > 0.0001 ||
+          Math.abs(this.probedCoords.lon - pLon) > 0.0001
+        ) {
+          return;
+        }
+        const seq = ++this._probeSeqId;
+        const pointTel = await fetchZusApiJson(
+          `/radar/point?lat=${pLat.toFixed(4)}&lon=${pLon.toFixed(4)}&offset_minutes=${reqOffset}`,
+          { timeoutMs: 3200 }
+        );
+        if (
+          seq === this._probeSeqId &&
+          pointTel &&
+          this.probedCoords &&
+          Math.abs(this.probedCoords.lat - pLat) <= 0.0001 &&
+          Math.abs(this.probedCoords.lon - pLon) <= 0.0001
+        ) {
+          this.probedTelemetry = pointTel;
+          this.updateProbeToastText(pLat, pLon, pointTel);
+          this.renderTelemetryStrip(pointTel);
+        }
+      }, 180);
     }
   },
 
@@ -9639,8 +10713,58 @@ const dopplerRadarMap = {
   },
 };
 
+function normalizeWeatherAlerts(rawList) {
+  if (!Array.isArray(rawList) || !rawList.length) return [];
+  const severityRank = { extreme: 0, severe: 1, moderate: 2, minor: 3, unknown: 4 };
+  const items = rawList
+    .map((item) => {
+      const p = item?.properties || item || {};
+      const event = String(p.event || "Weather Advisory").trim();
+      const severity = String(p.severity || "Moderate").trim();
+      const urgency = String(p.urgency || "Expected").trim();
+      const headline = String(p.headline || event).trim();
+      return {
+        id: String(p.id || item?.id || `${event}-${p.effective || ""}`),
+        event,
+        headline,
+        severity,
+        urgency,
+        description: p.description ? String(p.description).trim() : "",
+        instruction: p.instruction ? String(p.instruction).trim() : "",
+        senderName: p.senderName ? String(p.senderName).trim() : "",
+        areaDesc: p.areaDesc ? String(p.areaDesc).trim() : "",
+        effective: p.effective || p.onset || p.sent || null,
+        expires: p.expires || p.ends || null,
+        url: typeof p.url === "string" && p.url.startsWith("https://") ? p.url : null,
+      };
+    })
+    .filter((a) => Boolean(a.event || a.headline));
+
+  items.sort((a, b) => {
+    const ra = severityRank[a.severity.toLowerCase()] ?? 4;
+    const rb = severityRank[b.severity.toLowerCase()] ?? 4;
+    return ra - rb;
+  });
+  return items;
+}
+
+function alertSeverityClass(severity) {
+  const s = String(severity || "").toLowerCase();
+  if (s === "extreme") return "severity-extreme";
+  if (s === "severe") return "severity-severe";
+  if (s === "moderate") return "severity-moderate";
+  return "severity-minor";
+}
+
 /* Load Hyperlocal Weather, Minutely-15 Nowcast, Air Quality & Multi-Model Ensemble */
 async function loadWeatherForCurrentLocation() {
+  const seqId = ++weatherLoadSeqId;
+  if (weatherAbortController) {
+    weatherAbortController.abort();
+  }
+  const ac = new AbortController();
+  weatherAbortController = ac;
+
   renderLocationsStrip();
   if (!state.weather) {
     document.body.classList.add("is-loading");
@@ -9650,17 +10774,18 @@ async function loadWeatherForCurrentLocation() {
   const mobileNavCityEl = document.getElementById("mobile-nav-city");
   if (mobileNavCityEl) mobileNavCityEl.textContent = name;
   const cleanedRegion = sanitizeRegionString(region);
-  document.getElementById("location-kicker").innerHTML = `<span>${cleanedRegion}</span>`;
+  document.getElementById("location-kicker").innerHTML = `<span>${escapeHtml(cleanedRegion)}</span>`;
   const mobileNavKickerEl = document.getElementById("mobile-nav-kicker");
   if (mobileNavKickerEl) mobileNavKickerEl.textContent = cleanedRegion;
 
   if (!cleanedRegion || !/\b[A-Z0-9]{3,10}\b/i.test((cleanedRegion.split("•")[1] || "").trim())) {
-    fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+    fetchJsonWithTimeout(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
+      4000,
+      ac.signal
     )
-      .then((r) => (r.ok ? r.json() : null))
       .then((info) => {
-        if (!info) return;
+        if (!info || seqId !== weatherLoadSeqId || ac.signal.aborted) return;
         const resolvedRegion = resolveReverseGeocodeRegion(info, name);
         if (
           resolvedRegion &&
@@ -9668,13 +10793,14 @@ async function loadWeatherForCurrentLocation() {
           Math.abs(state.location.longitude - longitude) < 0.01
         ) {
           state.location.region = resolvedRegion;
-          document.getElementById("location-kicker").innerHTML = `<span>${resolvedRegion}</span>`;
+          document.getElementById("location-kicker").innerHTML = `<span>${escapeHtml(resolvedRegion)}</span>`;
           if (mobileNavKickerEl) mobileNavKickerEl.textContent = resolvedRegion;
           saveRecentSearch(state.location);
         }
       })
       .catch(() => {});
   }
+
   const coordsEl = document.getElementById("hero-coords");
   if (coordsEl) {
     const latDir = latitude >= 0 ? "N" : "S";
@@ -9686,10 +10812,127 @@ async function loadWeatherForCurrentLocation() {
 
   dopplerRadarMap.updateCoordsHudLabel();
 
-  // Sync Züs 1km Doppler Radar Map & Point Telemetry in parallel
-  const dopplerPromise = dopplerRadarMap.syncForLocation(latitude, longitude);
+  // Check 3-minute per-city client cache first
+  const cacheKey = weatherCacheKey(latitude, longitude);
+  const cachedEntry = weatherResponseCache.get(cacheKey);
+  if (cachedEntry && Date.now() - cachedEntry.fetchedAt < WEATHER_CACHE_TTL_MS) {
+    state.weather = cachedEntry.weather;
+    bootWeatherLoaded = true;
+    if (cachedEntry.dopplerTel) {
+      dopplerRadarMap.telemetry = cachedEntry.dopplerTel;
+    }
+    renderDashboard();
+    dopplerRadarMap.renderTelemetryStrip(cachedEntry.dopplerTel || dopplerRadarMap.telemetry);
+    if (dopplerRadarMap._lastSyncedKey !== cacheKey) {
+      dopplerRadarMap.syncForLocation(latitude, longitude, ac.signal).then(() => {
+        if (seqId === weatherLoadSeqId && !ac.signal.aborted && cachedEntry.lightningData) {
+          dopplerRadarMap.renderLightningStrikes(cachedEntry.lightningData);
+        }
+      });
+    } else {
+      dopplerRadarMap.renderLightningStrikes(cachedEntry.lightningData || null);
+    }
+    return;
+  }
+
+  const inConus = dopplerRadarMap.isConusLocation(latitude, longitude);
+  const dopplerPromise = dopplerRadarMap.syncForLocation(latitude, longitude, ac.signal);
+  const zusQuery = `/weather?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(
+    4
+  )}&city=${encodeURIComponent(name)}`;
+
+  let lightningPromise = inConus
+    ? fetchZusApiJson(
+        `/lightning?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}&radius_km=120`,
+        { timeoutMs: 4200, signal: ac.signal }
+      )
+    : Promise.resolve(null);
 
   try {
+    const zusWeather = await fetchZusApiJson(zusQuery, { timeoutMs: 5500, signal: ac.signal });
+    if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
+
+    const hasZusPayload = Boolean(
+      zusWeather &&
+        zusWeather.current &&
+        Array.isArray(zusWeather.hourly) &&
+        zusWeather.hourly.length > 0
+    );
+
+    if (hasZusPayload) {
+      // ZusAPI primary succeeded — skip redundant Open-Meteo / NWS requests!
+      let dopplerTel = zusWeather.dopplerTelemetry || dopplerRadarMap.telemetry || null;
+      if (!dopplerTel) {
+        dopplerTel = await Promise.race([
+          dopplerPromise.catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(null), 1200)),
+        ]);
+        if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
+      }
+
+      const curWmo = Number(zusWeather.current?.observedWeatherCode ?? 0);
+      const curCape = Number(zusWeather.current?.capeJkg ?? 0);
+      const hasStormRisk =
+        curCape >= 300 ||
+        [95, 96, 99].includes(curWmo) ||
+        zusWeather.current?.nearestLightningKm !== null &&
+          zusWeather.current?.nearestLightningKm !== undefined;
+      if (!inConus && hasStormRisk) {
+        lightningPromise = fetchZusApiJson(
+          `/lightning?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}&radius_km=120`,
+          { timeoutMs: 4000, signal: ac.signal }
+        );
+      }
+
+      const parsedWeather = parseWeatherData({}, null, null, dopplerTel, zusWeather, null);
+      state.weather = parsedWeather;
+      bootWeatherLoaded = true;
+      if (dopplerTel) dopplerRadarMap.telemetry = dopplerTel;
+
+      const cacheRecord = {
+        fetchedAt: Date.now(),
+        weather: parsedWeather,
+        dopplerTel,
+        lightningData: null,
+      };
+      weatherResponseCache.set(cacheKey, cacheRecord);
+      if (weatherResponseCache.size > 24) {
+        const oldestKey = weatherResponseCache.keys().next().value;
+        weatherResponseCache.delete(oldestKey);
+      }
+
+      renderDashboard();
+      dopplerRadarMap.renderTelemetryStrip(dopplerTel);
+
+      lightningPromise.then((lData) => {
+        if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
+        if (lData) {
+          cacheRecord.lightningData = lData;
+          dopplerRadarMap.renderLightningStrikes(lData);
+        }
+      });
+
+      dopplerPromise
+        .then((lateDoppler) => {
+          if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
+          if (lateDoppler && !zusWeather.dopplerTelemetry) {
+            dopplerRadarMap.telemetry = lateDoppler;
+            dopplerRadarMap.renderTelemetryStrip(lateDoppler);
+            cacheRecord.dopplerTel = lateDoppler;
+            const refreshed = parseWeatherData({}, null, null, lateDoppler, zusWeather, null);
+            cacheRecord.weather = refreshed;
+            state.weather = refreshed;
+            renderDashboard();
+          }
+          if (cacheRecord.lightningData) {
+            dopplerRadarMap.renderLightningStrikes(cacheRecord.lightningData);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // Fallback: Direct Open-Meteo + NWS (only when ZusAPI fails/times out)
     const forecastParams = new URLSearchParams({
       latitude: String(latitude),
       longitude: String(longitude),
@@ -9721,145 +10964,182 @@ async function loadWeatherForCurrentLocation() {
       timezone: "auto",
     });
 
-    const fetchWithTimeout = (url, ms = 3600) => {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), ms);
-      return fetch(url, { signal: ctrl.signal })
-        .then((r) => {
-          clearTimeout(timer);
-          return r.ok ? r.json() : null;
-        })
-        .catch(() => {
-          clearTimeout(timer);
-          return null;
-        });
-    };
-
-    const zusQuery = `/weather?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(
-      4
-    )}&city=${encodeURIComponent(name)}`;
-    const zusWeatherPromise = fetchWithTimeout(`${ZUS_API_BASE}${zusQuery}`, 3600).then(
-      (res) => {
-        if (res) return res;
-        const fallbackBase =
-          ZUS_API_HOST === ZUS_API_HTTPS_HOST
-            ? `${ZUS_API_LAN_HOST}/api/v1`
-            : `${ZUS_API_HTTPS_HOST}/api/v1`;
-        return fetchWithTimeout(`${fallbackBase}${zusQuery}`, 2600);
-      }
-    );
-
-    const raceTimeout = (p, ms = 2800) =>
+    const raceTimeout = (p, ms = 2400) =>
       Promise.race([p, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
 
-    const [fResp, aqiResp, ensResp, dopplerTel, zusWeather] = await Promise.all([
-      fetch(`https://api.open-meteo.com/v1/forecast?${forecastParams.toString()}`).catch(
-        () => null
+    const nwsAlertsPromise = inConus
+      ? fetchJsonWithTimeout(
+          `https://api.weather.gov/alerts/active?point=${latitude.toFixed(4)},${longitude.toFixed(4)}`,
+          4200,
+          ac.signal
+        )
+      : Promise.resolve(null);
+
+    const [rawForecast, rawAqi, rawEnsemble, dopplerTel, rawNws] = await Promise.all([
+      fetchJsonWithTimeout(
+        `https://api.open-meteo.com/v1/forecast?${forecastParams.toString()}`,
+        6000,
+        ac.signal
       ),
-      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${aqiParams.toString()}`).catch(
-        () => null
+      fetchJsonWithTimeout(
+        `https://air-quality-api.open-meteo.com/v1/air-quality?${aqiParams.toString()}`,
+        5000,
+        ac.signal
       ),
-      fetch(`https://api.open-meteo.com/v1/forecast?${ensembleParams.toString()}`).catch(
-        () => null
+      fetchJsonWithTimeout(
+        `https://api.open-meteo.com/v1/forecast?${ensembleParams.toString()}`,
+        6000,
+        ac.signal
       ),
       raceTimeout(dopplerPromise, 2200),
-      raceTimeout(zusWeatherPromise, 2800),
+      nwsAlertsPromise,
     ]);
 
-    if ((!fResp || !fResp.ok) && !zusWeather) {
-      throw new Error(`HTTP ${fResp ? fResp.status : "ERR"}`);
-    }
-    const rawForecast = fResp && fResp.ok ? await fResp.json() : {};
-    const rawAqi = aqiResp && aqiResp.ok ? await aqiResp.json() : null;
-    const rawEnsemble = ensResp && ensResp.ok ? await ensResp.json() : null;
+    if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
 
-    const mergedDoppler = zusWeather?.dopplerTelemetry || dopplerTel || dopplerRadarMap.telemetry;
-    if (mergedDoppler) {
-      dopplerRadarMap.telemetry = mergedDoppler;
+    if (!rawForecast || !rawForecast.current) {
+      throw new Error("Forecast unavailable");
     }
 
-    state.weather = parseWeatherData(
+    const mergedDoppler = dopplerTel || dopplerRadarMap.telemetry || null;
+    if (mergedDoppler) dopplerRadarMap.telemetry = mergedDoppler;
+
+    const rawNwsFeatures = Array.isArray(rawNws?.features) ? rawNws.features : [];
+    const parsedWeather = parseWeatherData(
       rawForecast,
       rawAqi,
       rawEnsemble,
       mergedDoppler,
-      zusWeather
+      null,
+      rawNwsFeatures
     );
+    state.weather = parsedWeather;
+    bootWeatherLoaded = true;
+
+    const cacheRecord = {
+      fetchedAt: Date.now(),
+      weather: parsedWeather,
+      dopplerTel: mergedDoppler,
+      lightningData: null,
+    };
+    weatherResponseCache.set(cacheKey, cacheRecord);
+    if (weatherResponseCache.size > 24) {
+      const oldestKey = weatherResponseCache.keys().next().value;
+      weatherResponseCache.delete(oldestKey);
+    }
+
     renderDashboard();
     dopplerRadarMap.renderTelemetryStrip(mergedDoppler);
 
-    // If dopplerPromise or zusWeatherPromise finished after the initial race budget, re-render full dashboard with ZüsAPI alignment
-    Promise.all([dopplerPromise.catch(() => null), zusWeatherPromise]).then(
-      ([lateDoppler, lateZus]) => {
-        const effectiveZus = lateZus || zusWeather;
-        const latestTel = effectiveZus?.dopplerTelemetry || lateDoppler || mergedDoppler;
-        const zusJustArrived = Boolean(lateZus && !zusWeather);
-        const telChanged = Boolean(latestTel && latestTel !== mergedDoppler);
-        if (zusJustArrived || telChanged) {
-          if (latestTel) {
-            dopplerRadarMap.telemetry = latestTel;
-            dopplerRadarMap.renderTelemetryStrip(latestTel);
-          }
-          state.weather = parseWeatherData(
+    lightningPromise.then((lData) => {
+      if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
+      if (lData) {
+        cacheRecord.lightningData = lData;
+        dopplerRadarMap.renderLightningStrikes(lData);
+      }
+    });
+
+    dopplerPromise
+      .then((lateDoppler) => {
+        if (seqId !== weatherLoadSeqId || ac.signal.aborted) return;
+        if (lateDoppler && lateDoppler !== mergedDoppler) {
+          dopplerRadarMap.telemetry = lateDoppler;
+          dopplerRadarMap.renderTelemetryStrip(lateDoppler);
+          cacheRecord.dopplerTel = lateDoppler;
+          const refreshed = parseWeatherData(
             rawForecast,
             rawAqi,
             rawEnsemble,
-            latestTel,
-            effectiveZus
+            lateDoppler,
+            null,
+            rawNwsFeatures
           );
-          if (state.weather) {
-            renderDashboard();
-          }
+          cacheRecord.weather = refreshed;
+          state.weather = refreshed;
+          renderDashboard();
         }
-      }
-    );
+        if (cacheRecord.lightningData) {
+          dopplerRadarMap.renderLightningStrikes(cacheRecord.lightningData);
+        }
+      })
+      .catch(() => {});
   } catch (err) {
+    if (ac.signal.aborted || err?.name === "AbortError" || seqId !== weatherLoadSeqId) {
+      return;
+    }
     console.warn("Weather fetch error:", err);
     document.getElementById("last-updated").textContent = "Connection interrupted";
     playTilesAppearCascade("sky-clear");
   }
 }
 
-function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeather = null) {
+function parseWeatherData(
+  raw,
+  rawAqi,
+  rawEnsemble,
+  dopplerTel = null,
+  zusWeather = null,
+  rawNwsAlerts = null
+) {
   const c = raw.current || {};
   const h = raw.hourly || {};
   const d = raw.daily || {};
   const m15 = raw.minutely_15 || {};
   const zCur = zusWeather?.current || null;
+  const zHourly = Array.isArray(zusWeather?.hourly) ? zusWeather.hourly : [];
+
+  const tzCtx = {
+    ianaTimezone: zusWeather?.timezone ?? raw?.timezone ?? null,
+    utcOffsetSeconds:
+      zusWeather?.utcOffsetSeconds !== undefined && zusWeather?.utcOffsetSeconds !== null
+        ? Number(zusWeather.utcOffsetSeconds)
+        : raw?.utc_offset_seconds !== undefined && raw?.utc_offset_seconds !== null
+        ? Number(raw.utc_offset_seconds)
+        : null,
+  };
 
   const nowMs = Date.now();
   const currentIso = String(c.time || "");
   const currentHourPrefix = currentIso.slice(0, 13);
   const current15Prefix = currentIso.slice(0, 15);
+  const hasRawHourly = Array.isArray(h.time) && h.time.length > 0;
 
   let startHourIdx = 0;
-  if (Array.isArray(h.time)) {
+  if (hasRawHourly) {
     const foundByIso = currentHourPrefix
       ? h.time.findIndex((t) => String(t).startsWith(currentHourPrefix))
       : -1;
     if (foundByIso >= 0) {
       startHourIdx = foundByIso;
     } else {
-      const found = h.time.findIndex((t) => new Date(t).getTime() >= nowMs - 3600000);
+      const found = h.time.findIndex(
+        (t) => (parseCityTimeToUtcMs(t, tzCtx) ?? 0) >= nowMs - 3600000
+      );
       if (found >= 0) startHourIdx = found;
     }
+  } else if (zHourly.length > 0) {
+    const foundZ = zHourly.findIndex(
+      (zh) => (parseCityTimeToUtcMs(zh.time, tzCtx) ?? 0) >= nowMs - 3600000
+    );
+    if (foundZ >= 0) startHourIdx = foundZ;
   }
 
-  // Extract 60-minute precipitation curve from minutely_15 blended with 1km Züs Doppler trajectory
+  // Extract 60-minute precipitation curve from minutely_15 or Züs Nowcast blended with 1km Züs Doppler trajectory
   let startM15Idx = 0;
-  if (Array.isArray(m15.time)) {
+  if (Array.isArray(m15.time) && m15.time.length > 0) {
     const foundM15ByIso = current15Prefix
       ? m15.time.findIndex((t) => String(t) >= current15Prefix)
       : -1;
     if (foundM15ByIso >= 0) {
       startM15Idx = foundM15ByIso;
     } else {
-      const foundM15 = m15.time.findIndex((t) => new Date(t).getTime() >= nowMs - 900000);
+      const foundM15 = m15.time.findIndex(
+        (t) => (parseCityTimeToUtcMs(t, tzCtx) ?? 0) >= nowMs - 900000
+      );
       if (foundM15 >= 0) startM15Idx = foundM15;
     }
   }
 
-  const zHourly = Array.isArray(zusWeather?.hourly) ? zusWeather.hourly : [];
   const wmoFallbackRateMmHr = (wmo) => {
     const code = Number(wmo || 0);
     if (code === 96 || code === 99) return 6.2;
@@ -9874,14 +11154,23 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     return 0;
   };
 
-  const raw15Rates = [0, 1, 2, 3, 4].map((q) =>
-    Math.max(0, Number(m15.precipitation?.[startM15Idx + q] ?? 0) * 4)
-  );
+  const zNowcastPts = Array.isArray(zusWeather?.nowcast?.points) ? zusWeather.nowcast.points : [];
+  const raw15Rates =
+    Array.isArray(m15.precipitation) && m15.precipitation.length > 0
+      ? [0, 1, 2, 3, 4].map((q) =>
+          Math.max(0, Number(m15.precipitation?.[startM15Idx + q] ?? 0) * 4)
+        )
+      : zNowcastPts.length >= 5
+      ? [0, 1, 2, 3, 4].map((q) =>
+          Math.max(0, Number(zNowcastPts[q]?.precipIntensityMmHr ?? 0))
+        )
+      : [0, 0, 0, 0, 0];
+
   let effective15Rates = raw15Rates;
-  if (Math.max(...raw15Rates, 0) < 0.08) {
+  if (Math.max(...raw15Rates, 0) < 0.08 && !zNowcastPts.length) {
     const curWmo = Number(zCur?.observedWeatherCode ?? c.weather_code ?? 0);
-    const hWmo0 = Number(h.weather_code?.[startHourIdx] ?? curWmo);
-    const hWmo1 = Number(h.weather_code?.[startHourIdx + 1] ?? hWmo0);
+    const hWmo0 = Number(zHourly[0]?.wmoCode ?? h.weather_code?.[startHourIdx] ?? curWmo);
+    const hWmo1 = Number(zHourly[1]?.wmoCode ?? h.weather_code?.[startHourIdx + 1] ?? hWmo0);
     const pop0 = Number(zHourly[0]?.precipitationChance ?? h.precipitation_probability?.[startHourIdx] ?? 0);
     const pop1 = Number(zHourly[1]?.precipitationChance ?? h.precipitation_probability?.[startHourIdx + 1] ?? pop0);
     const hPrecip0 = Number(zHourly[0]?.precipMm ?? h.precipitation?.[startHourIdx] ?? 0);
@@ -9889,7 +11178,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
 
     const rStart = Math.max(
       raw15Rates[0] ?? 0,
-      Number(zCur?.precipMm ?? c.precipitation ?? 0),
+      Number(zCur?.precipIntensityMmHr ?? zCur?.precipMm ?? c.precipitation ?? 0),
       curWmo >= 51 || hWmo0 >= 51 || pop0 >= 45 ? hPrecip0 : 0,
       curWmo >= 51 ? wmoFallbackRateMmHr(curWmo) : 0
     );
@@ -9904,11 +11193,9 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     } else if (rStart < 0.08 && rEnd >= 0.08) {
       effective15Rates = [0, 0.02, rEnd * 0.36, rEnd * 0.76, rEnd];
     } else if (rStart >= 0.08 && rEnd >= 0.08) {
-      const wave = [1.0, 0.92, 1.08, 0.94, 1.0];
       effective15Rates = [0, 1, 2, 3, 4].map((q) => {
         const f = q / 4;
-        const base = rStart * (1 - f) + rEnd * f;
-        return Math.max(0.12, base * wave[q]);
+        return Math.max(0, rStart * (1 - f) + rEnd * f);
       });
     }
   }
@@ -9942,7 +11229,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     }
   }
 
-  // Use 61 1-minute sub-pixel Lagrangian Doppler rates (0..60m) directly when available, else cosine-interpolate
+  // Use 61 1-minute sub-pixel Doppler rates (0..60m) directly when available, else cosine-interpolate
   const minuteRates = [];
   for (let min = 0; min <= 60; min++) {
     if (exact61Rates) {
@@ -9952,31 +11239,30 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
       const frac = (min - seg * 5) / 5;
       const v0 = fiveMinPoints[seg] ?? 0;
       const v1 = fiveMinPoints[seg + 1] ?? v0;
-      // Cosine smooth interpolation
       const mu = (1 - Math.cos(frac * Math.PI)) / 2;
       minuteRates.push(Math.max(0, v0 * (1 - mu) + v1 * mu));
     }
   }
 
-  // Next 24 hours (assimilate ZüsAPI MOS bias-corrected & ground-truth hourly stream + multi-model min/max envelope)
   const eh = rawEnsemble?.hourly || {};
   const em15 = rawEnsemble?.minutely_15 || {};
   const modelKeys = ["best_match", "ecmwf_ifs025", "gfs_seamless", "icon_seamless"];
 
   let startEm15Idx = startM15Idx;
-  if (Array.isArray(em15.time)) {
+  if (Array.isArray(em15.time) && em15.time.length > 0) {
     const foundEm15ByIso = current15Prefix
       ? em15.time.findIndex((t) => String(t) >= current15Prefix)
       : -1;
     if (foundEm15ByIso >= 0) {
       startEm15Idx = foundEm15ByIso;
     } else {
-      const foundEm15 = em15.time.findIndex((t) => new Date(t).getTime() >= nowMs - 900000);
+      const foundEm15 = em15.time.findIndex(
+        (t) => (parseCityTimeToUtcMs(t, tzCtx) ?? 0) >= nowMs - 900000
+      );
       if (foundEm15 >= 0) startEm15Idx = foundEm15;
     }
   }
 
-  // Extract 61-minute per-model precipitation trajectories (0..60m) for the min/max estimation band
   const modelCheckpoints15m = {};
   for (const mk of modelKeys) {
     const arr15 = em15[`precipitation_${mk}`];
@@ -9996,6 +11282,20 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     modelCheckpoints15m[mk] = pts;
   }
 
+  const dopErr60 =
+    dopplerTel &&
+    Array.isArray(dopplerTel.minuteIntensityErrors60m) &&
+    dopplerTel.minuteIntensityErrors60m.length >= 61
+      ? dopplerTel.minuteIntensityErrors60m.slice(0, 61).map((v) => Math.max(0, Number(v ?? 0)))
+      : null;
+
+  const dopTypes60 =
+    dopplerTel &&
+    Array.isArray(dopplerTel.minutePrecipTypes60m) &&
+    dopplerTel.minutePrecipTypes60m.length >= 61
+      ? dopplerTel.minutePrecipTypes60m.slice(0, 61).map((v) => String(v || "none").toLowerCase())
+      : null;
+
   const minuteRatesMin = [];
   const minuteRatesMax = [];
   const curPop = Number(zHourly[0]?.precipitationChance ?? h.precipitation_probability?.[startHourIdx] ?? 0);
@@ -10003,23 +11303,33 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
 
   for (let min = 0; min <= 60; min++) {
     const p = minuteRates[min] ?? 0;
+    if (dopErr60) {
+      const errVal = dopErr60[min] ?? 0;
+      minuteRatesMin.push(Math.max(0, p - errVal));
+      minuteRatesMax.push(Math.min(9.0, p + errVal));
+      continue;
+    }
+
     const seg15 = Math.min(3, Math.floor(min / 15));
     const frac15 = (min - seg15 * 15) / 15;
     const mu15 = (1 - Math.cos(frac15 * Math.PI)) / 2;
 
     const candidates = [p];
-    for (const mk of modelKeys) {
-      const cp = modelCheckpoints15m[mk];
-      if (cp) {
-        const mRate = cp[seg15] * (1 - mu15) + cp[seg15 + 1] * mu15;
-        if (!Number.isNaN(mRate)) candidates.push(Math.max(0, mRate));
+    if (rawEnsemble) {
+      for (const mk of modelKeys) {
+        const cp = modelCheckpoints15m[mk];
+        if (cp) {
+          const mRate = cp[seg15] * (1 - mu15) + cp[seg15 + 1] * mu15;
+          if (!Number.isNaN(mRate)) candidates.push(Math.max(0, mRate));
+        }
       }
     }
 
-    // Include pure primary NWP 15-min rate and pure Doppler rate as physical envelope members
-    const p15a = Number(m15.precipitation?.[startM15Idx + seg15] ?? 0) * 4;
-    const p15b = Number(m15.precipitation?.[startM15Idx + seg15 + 1] ?? p15a / 4) * 4;
-    candidates.push(Math.max(0, p15a * (1 - mu15) + p15b * mu15));
+    if (Array.isArray(m15.precipitation) && m15.precipitation.length > 0) {
+      const p15a = Number(m15.precipitation?.[startM15Idx + seg15] ?? 0) * 4;
+      const p15b = Number(m15.precipitation?.[startM15Idx + seg15 + 1] ?? p15a / 4) * 4;
+      candidates.push(Math.max(0, p15a * (1 - mu15) + p15b * mu15));
+    }
 
     if (dopRates.length >= 13) {
       const seg5 = Math.min(11, Math.floor(min / 5));
@@ -10035,7 +11345,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     const spread = rawMax - rawMin;
 
     const minFallback = p > 0.05 ? Math.max(0, p * 0.68 - 0.12) : 0;
-    const maxFallback = p > 0.05 ? Math.max(p * 1.32 + 0.38, p + baseDrySpread) : baseDrySpread;
+    const maxFallback = p > 0.05 ? Math.max(p * 1.32 + 0.38, p + baseDrySpread) : (p > 0 ? baseDrySpread : 0);
 
     minuteRatesMin.push(
       spread > 0.08 ? Math.max(0, Math.min(p, rawMin)) : Math.min(rawMin, minFallback)
@@ -10061,27 +11371,15 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     if (modelVals.length >= 2) {
       const rawMin = Math.min(...modelVals);
       const rawMax = Math.max(...modelVals);
-      const spread = rawMax - rawMin;
-      if (spread > 1e-4) {
-        return {
-          min: Math.max(clampMin, Math.min(p, rawMin)),
-          max: Math.min(clampMax, Math.max(p, rawMax)),
-        };
-      }
+      return {
+        min: Math.max(clampMin, Math.min(p, rawMin)),
+        max: Math.min(clampMax, Math.max(p, rawMax)),
+      };
     }
     return {
       min: Math.max(clampMin, p - fallbackHalfSpread),
       max: Math.min(clampMax, p + fallbackHalfSpread),
     };
-  };
-
-  // Map daily sunrise/sunset local clock times (YYYY-MM-DDTHH:MM) to decimal hours for accurate day/night icons & sky phases
-  const parseIsoHourFrac = (isoStr, fallback) => {
-    if (!isoStr || typeof isoStr !== "string" || isoStr.length < 16) return fallback;
-    const hh = Number(isoStr.slice(11, 13));
-    const mm = Number(isoStr.slice(14, 16));
-    if (Number.isNaN(hh) || Number.isNaN(mm)) return fallback;
-    return hh + mm / 60;
   };
 
   const zDailyEarly = Array.isArray(zusWeather?.daily) ? zusWeather.daily : [];
@@ -10091,9 +11389,11 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     const zd = i < zDailyEarly.length ? zDailyEarly[i] : null;
     const dKey = String(d.time?.[i] || zd?.date || "").slice(0, 10);
     if (!dKey) continue;
+    const srParts = parseClockParts(zd?.sunrise ?? d.sunrise?.[i], tzCtx);
+    const ssParts = parseClockParts(zd?.sunset ?? d.sunset?.[i], tzCtx);
     solarMap[dKey] = {
-      rise: parseIsoHourFrac(zd?.sunrise ?? d.sunrise?.[i], 6.25),
-      set: parseIsoHourFrac(zd?.sunset ?? d.sunset?.[i], 18.5),
+      rise: srParts ? srParts.frac : 6.25,
+      set: ssParts ? ssParts.frac : 18.5,
     };
   }
 
@@ -10119,15 +11419,20 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
       : 0;
 
   const buildHourPoint = (idx, zh = null) => {
-    const tStr = String(h.time?.[idx] || zh?.time || "");
-    const dateKey = tStr.slice(0, 10);
-    const hourNum = Number(tStr.slice(11, 13)) || 0;
-    const minNum = Number(tStr.slice(14, 16)) || 0;
-    const hourSolar = getSolarStateFor(
-      dateKey,
-      hourNum + minNum / 60,
-      h.is_day?.[idx]
-    );
+    const rawTimeStr = String(h.time?.[idx] || zh?.time || "");
+    const epochMs = parseCityTimeToUtcMs(rawTimeStr, tzCtx) ?? Date.now();
+    const cityParts = getCityClockParts(epochMs, tzCtx);
+    const dateKey = cityParts.dateKey;
+    const hourNum = cityParts.hour;
+    const rawIsDay =
+      h.is_day?.[idx] !== undefined && h.is_day?.[idx] !== null
+        ? h.is_day[idx]
+        : zh?.isDay !== undefined && zh?.isDay !== null
+        ? zh.isDay
+          ? 1
+          : 0
+        : null;
+    const hourSolar = getSolarStateFor(dateKey, cityParts.hourFrac, rawIsDay);
 
     const rawAlignedTemp =
       h.temperature_2m?.[idx] !== undefined && h.temperature_2m?.[idx] !== null
@@ -10142,7 +11447,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     const feelsLike = Number(zh?.feelsLike ?? rawAlignedFeels);
     const wmoCode = Number(zh?.wmoCode ?? h.weather_code?.[idx] ?? 0);
     const precipProb = Number(zh?.precipitationChance ?? h.precipitation_probability?.[idx] ?? 0);
-    const precipMm = Number(zh?.precipMm ?? h.precipitation?.[idx] ?? 0);
+    const precipMm = Math.max(0, Number(zh?.precipMm ?? h.precipitation?.[idx] ?? 0));
     const windSpeed = Number(zh?.windSpeed ?? h.wind_speed_10m?.[idx] ?? 0);
     const windDirection = Number(
       zh?.windDirection ?? h.wind_direction_10m?.[idx] ?? c.wind_direction_10m ?? 245
@@ -10242,7 +11547,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
       (zh ? [zh.precipMmMin, zh.precipMmMax] : extractModelVals("precipitation", idx)).filter(
         (v) => v !== null && v !== undefined && !Number.isNaN(Number(v))
       ),
-      precipMm > 0.05 ? Math.max(0.25, precipMm * 0.35) : 0.12,
+      precipMm > 0.05 ? Math.max(0.25, precipMm * 0.35) : 0,
       0
     );
     const windB = computeBounds(
@@ -10306,7 +11611,8 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     );
 
     return {
-      time: new Date(h.time?.[idx] || zh?.time || Date.now()),
+      time: new Date(epochMs),
+      epochMs,
       dateKey,
       hourNum,
       isNight: hourSolar.isNight,
@@ -10357,10 +11663,13 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
 
   // Build full 10-day hourly dataset (all 240 hours) + forward 10-day stream starting at current hour
   const allHourly = [];
-  const totalHourLen = Array.isArray(h.time) && h.time.length > 0 ? h.time.length : zHourly.length;
+  const totalHourLen = hasRawHourly ? h.time.length : zHourly.length;
   for (let idx = 0; idx < totalHourLen; idx++) {
-    const zOffset = idx - startHourIdx;
-    const zh = zOffset >= 0 && zOffset < zHourly.length ? zHourly[zOffset] : null;
+    const zh = hasRawHourly
+      ? idx - startHourIdx >= 0 && idx - startHourIdx < zHourly.length
+        ? zHourly[idx - startHourIdx]
+        : null
+      : zHourly[idx] || null;
     allHourly.push(buildHourPoint(idx, zh));
   }
 
@@ -10370,7 +11679,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     zCur?.temperature ?? currentHourPt?.temperature ?? c.temperature_2m ?? 0
   );
 
-  // 10-Day Forecast (consumed from ZüsAPI RLS + Diurnal Harmonic MOS blend, with Open-Meteo fallback)
+  // 10-Day Forecast
   const zDaily = Array.isArray(zusWeather?.daily) ? zusWeather.daily : [];
   const zDailyByDate = new Map();
   for (const zdItem of zDaily) {
@@ -10458,8 +11767,13 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
       reconciledMax = Math.max(reconciledMax, currentTemp);
     }
 
+    const dkMatch = dayKey.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const dayUtcNoon = dkMatch
+      ? new Date(Date.UTC(Number(dkMatch[1]), Number(dkMatch[2]) - 1, Number(dkMatch[3]), 12, 0, 0))
+      : new Date();
+
     daily.push({
-      date: new Date(`${dayKey}T12:00:00`),
+      date: dayUtcNoon,
       dateKey: dayKey,
       wmoCode: dayWmo,
       condition: dayCondition,
@@ -10479,7 +11793,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     });
   }
 
-  // Parse Multi-Model Ensemble (preferring ZüsAPI RLS + Diurnal Harmonic MOS modelWeights)
+  // Parse Multi-Model Ensemble
   const eIdx = Math.min(startHourIdx, 23);
   const zWeights = Array.isArray(zusWeather?.modelWeights) ? zusWeather.modelWeights : [];
   const modelMetaMap = {
@@ -10525,7 +11839,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     rawEnsembleModels = zWeights.map((mw) => {
       const meta = modelMetaMap[mw.modelName] || {
         name: mw.modelName,
-        tag: "RLS Model",
+        tag: "Forecast Model",
         rawTemp: null,
         rawPop: null,
         rawWind: null,
@@ -10550,7 +11864,7 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
       return {
         modelId: mw.modelName,
         name: meta.name,
-        tag: `${Math.round(Number(mw.weight ?? 0.25) * 100)}% RLS Weight`,
+        tag: `${Math.round(Number(mw.weight ?? 0.25) * 100)}% Model Weight`,
         temp: modelTemp,
         precip: 0,
         precipProb: modelPop,
@@ -10653,7 +11967,6 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
   const confidencePct =
     zCur?.consensusScore ?? Math.max(82, Math.min(99, Math.round(100 - spreadC * 4.5)));
 
-  // Determine observed WMO weather code (assimilating ZüsAPI RLS + METAR/Doppler ground truth)
   let effectiveWmo = Number(
     zCur?.observedWeatherCode ?? zHourly[0]?.wmoCode ?? c.weather_code ?? 0
   );
@@ -10661,14 +11974,21 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     effectiveWmo = minuteRates[0] >= 4.0 ? 65 : minuteRates[0] >= 0.8 ? 61 : 51;
   }
 
-  const curTimeStr = String(c.time || h.time?.[startHourIdx] || zCur?.timestamp || "");
-  const curDateKey = curTimeStr.slice(0, 10) || daily[0]?.dateKey || "";
-  const curHourFrac = parseIsoHourFrac(curTimeStr, currentHourPt?.hourNum ?? 12);
-  const currentSolar = getSolarStateFor(
-    curDateKey,
-    curHourFrac,
-    c.is_day ?? h.is_day?.[startHourIdx]
-  );
+  const curEpochMs =
+    parseCityTimeToUtcMs(c.time || h.time?.[startHourIdx] || zCur?.timestamp || Date.now(), tzCtx) ??
+    Date.now();
+  const curParts = getCityClockParts(curEpochMs, tzCtx);
+  const curDateKey = curParts.dateKey || daily[0]?.dateKey || "";
+  const curHourFrac = curParts.hourFrac;
+  const curRawIsDay =
+    c.is_day !== undefined && c.is_day !== null
+      ? c.is_day
+      : zCur?.isDay !== undefined && zCur?.isDay !== null
+      ? zCur.isDay
+        ? 1
+        : 0
+      : h.is_day?.[startHourIdx];
+  const currentSolar = getSolarStateFor(curDateKey, curHourFrac, curRawIsDay);
 
   const currentUv = Number(
     zCur?.uvIndex ??
@@ -10759,7 +12079,6 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     zCur?.cloudCover ?? currentHourPt?.cloudCover ?? c.cloud_cover ?? 0
   );
 
-  // Anchor hourly[0] ("NOW") to the exact header state so NOW and Header never diverge
   if (hourly.length > 0) {
     hourly[0].temperature = currentTemp;
     hourly[0].tempMin = Math.min(hourly[0].tempMin ?? currentTemp, currentTemp);
@@ -10787,6 +12106,14 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     }
   }
 
+  const alerts = normalizeWeatherAlerts(
+    Array.isArray(zusWeather?.alerts) && zusWeather.alerts.length
+      ? zusWeather.alerts
+      : Array.isArray(rawNwsAlerts)
+      ? rawNwsAlerts
+      : []
+  );
+
   return {
     elevation: zCur?.elevationMeters ?? raw.elevation ?? 0,
     temperature: currentTemp,
@@ -10805,12 +12132,8 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     isNight: currentSolar.isNight,
     solarPhase: currentSolar.solarPhase,
     localHourFrac: curHourFrac,
-    utcOffsetSeconds:
-      zusWeather?.utcOffsetSeconds !== undefined && zusWeather?.utcOffsetSeconds !== null
-        ? Number(zusWeather.utcOffsetSeconds)
-        : raw?.utc_offset_seconds !== undefined && raw?.utc_offset_seconds !== null
-        ? Number(raw.utc_offset_seconds)
-        : null,
+    ianaTimezone: tzCtx.ianaTimezone,
+    utcOffsetSeconds: tzCtx.utcOffsetSeconds,
     tempMax: daily[0]
       ? daily[0].tempMax
       : Math.max(Number(zCur?.tempMax ?? currentTemp), currentTemp),
@@ -10831,9 +12154,14 @@ function parseWeatherData(raw, rawAqi, rawEnsemble, dopplerTel = null, zusWeathe
     localStationWx: zCur?.localStationWx ?? null,
     dominantModel: zCur?.dominantModel ?? null,
     nearbyStations: Array.isArray(zusWeather?.nearbyStations) ? zusWeather.nearbyStations : [],
+    alerts,
+    nowcastSummary: zusWeather?.nowcast?.summaryText ?? zCur?.nowcastSummary ?? null,
     minuteRates,
     minuteRatesMin,
     minuteRatesMax,
+    minuteIntensityErrors60m: dopErr60,
+    minutePrecipTypes60m: dopTypes60,
+    radarPrecipPhase: dopplerTel?.radarPrecipPhase ?? null,
     hourly,
     daily,
     ensembleModels,
@@ -10919,7 +12247,9 @@ function playTilesAppearCascade(skyClass, solarPhase = "day") {
           state.weather.minuteRates,
           state.weather.hourly?.[0],
           state.weather.minuteRatesMin,
-          state.weather.minuteRatesMax
+          state.weather.minuteRatesMax,
+          state.weather.minutePrecipTypes60m,
+          state.weather.minuteIntensityErrors60m
         );
       }
     }, 80);
@@ -11029,8 +12359,23 @@ function renderDashboard() {
     }`;
   }
 
+  // NWS Severe Weather Alerts Banner
+  renderWeatherAlertsBanner(w.alerts);
+
   // Next-Hour Minute-by-Minute Nowcast
-  renderNextHourNowcast(w.minuteRates, w.hourly[0]);
+  renderNextHourNowcast(
+    w.minuteRates,
+    w.hourly[0],
+    w.minuteRatesMin,
+    w.minuteRatesMax,
+    w.minutePrecipTypes60m,
+    w.minuteIntensityErrors60m
+  );
+
+  // Refresh radar HUD clock in the newly loaded city timezone
+  if (dopplerRadarMap.frames && dopplerRadarMap.frames.length) {
+    dopplerRadarMap.setFrameIndex(dopplerRadarMap.currentIndex);
+  }
 
   // 24-Hour & 10-Day Hourly Timeline
   renderHourlyTimeline(w.hourly);
@@ -11139,19 +12484,6 @@ function renderDashboard() {
   }
 
   if (w.sunrise && w.sunset) {
-    const parseClockParts = (iso) => {
-      if (!iso || typeof iso !== "string") return null;
-      const tIdx = iso.indexOf("T");
-      const timePart = tIdx >= 0 ? iso.slice(tIdx + 1) : iso;
-      const [hStr, mStr] = timePart.split(":");
-      const h = Number(hStr);
-      const m = Number((mStr || "00").slice(0, 2));
-      if (Number.isNaN(h) || Number.isNaN(m)) return null;
-      const ampm = h >= 12 ? "PM" : "AM";
-      const h12 = h % 12 === 0 ? 12 : h % 12;
-      const mPad = m < 10 ? `0${m}` : `${m}`;
-      return { label: `${h12}:${mPad} ${ampm}`, frac: h + m / 60 };
-    };
     const srParts = parseClockParts(w.sunrise);
     const ssParts = parseClockParts(w.sunset);
     const sr = srParts ? srParts.label : "--:--";
@@ -11168,12 +12500,10 @@ function renderDashboard() {
 
     const solarDotEl = document.getElementById("solar-dot");
     if (solarDotEl && srParts && ssParts) {
-      let nowLocalFrac = w.localHourFrac ?? 12;
-      if (typeof w.utcOffsetSeconds === "number" && !Number.isNaN(w.utcOffsetSeconds)) {
-        const locDate = new Date(Date.now() + w.utcOffsetSeconds * 1000);
-        nowLocalFrac =
-          locDate.getUTCHours() + locDate.getUTCMinutes() / 60 + locDate.getUTCSeconds() / 3600;
-      }
+      const nowParts = getCityClockParts(Date.now());
+      const nowLocalFrac = Number.isFinite(nowParts.hourFrac)
+        ? nowParts.hourFrac
+        : w.localHourFrac ?? 12;
       const spanHrs = Math.max(0.25, ssParts.frac - srParts.frac);
       const pct = ((nowLocalFrac - srParts.frac) / spanHrs) * 100;
       solarDotEl.style.left = `${Math.min(96, Math.max(4, Number.isFinite(pct) ? pct : 50))}%`;
@@ -11183,34 +12513,231 @@ function renderDashboard() {
   // Multi-Model Ensemble Strip
   renderEnsembleComparison(w.ensembleModels, w.spreadC, w.confidencePct);
 
-  document.getElementById("last-updated").textContent = `Updated ${new Date().toLocaleTimeString(
-    [],
-    { hour: "numeric", minute: "2-digit" }
-  )}`;
+  document.getElementById("last-updated").textContent = `Updated ${formatCityTime(Date.now(), {
+    hour: "numeric",
+    minute: "2-digit",
+  })}`;
 
   playTilesAppearCascade(cond.bodyClass, w.solarPhase);
 }
 
-/* Dark Sky Next-Hour Precipitation Curve & Headline */
+function syncModalBodyOpenState(closingId = null) {
+  const anyOpen = ["tile-detail-modal", "hour-detail-modal", "radar-detail-modal", "alert-detail-modal", "account-modal"].some(
+    (id) => {
+      if (id === closingId) return false;
+      const el = document.getElementById(id);
+      return el && !el.hidden && !el.hasAttribute("hidden");
+    }
+  );
+  document.body.classList.toggle("modal-open", anyOpen);
+}
+
+function renderWeatherAlertsBanner(alerts) {
+  const bannerEl = document.getElementById("weather-alerts-banner");
+  if (!bannerEl) return;
+
+  bannerEl.classList.remove("severity-extreme", "severity-severe", "severity-moderate", "severity-minor");
+  if (!Array.isArray(alerts) || alerts.length === 0) {
+    bannerEl.hidden = true;
+    return;
+  }
+
+  const primary = alerts[0];
+  const sevClass = alertSeverityClass(primary.severity);
+  bannerEl.classList.add(sevClass);
+  bannerEl.hidden = false;
+
+  const sevBadgeEl = document.getElementById("alerts-banner-severity");
+  if (sevBadgeEl) {
+    sevBadgeEl.textContent = String(primary.severity || "Alert").toUpperCase();
+  }
+  const eventEl = document.getElementById("alerts-banner-event");
+  if (eventEl) {
+    eventEl.textContent = primary.event || "Weather Advisory";
+  }
+  const countEl = document.getElementById("alerts-banner-count");
+  if (countEl) {
+    if (alerts.length > 1) {
+      countEl.textContent = `+${alerts.length - 1} more`;
+      countEl.hidden = false;
+    } else {
+      countEl.hidden = true;
+    }
+  }
+  const headlineEl = document.getElementById("alerts-banner-headline");
+  if (headlineEl) {
+    headlineEl.textContent =
+      primary.headline || primary.areaDesc || "Tap for official advisory details.";
+  }
+  const expiresEl = document.getElementById("alerts-banner-expires");
+  if (expiresEl) {
+    expiresEl.textContent = primary.expires
+      ? `Until ${formatCityTime(primary.expires, {
+          weekday: "short",
+          hour: "numeric",
+          minute: "2-digit",
+        })}`
+      : primary.urgency || "";
+  }
+}
+
+function openAlertDetailModal() {
+  const alerts = state.weather?.alerts || [];
+  if (!alerts.length) return;
+
+  const modal = document.getElementById("alert-detail-modal");
+  const sheet = document.getElementById("alert-modal-sheet");
+  if (!modal || !sheet) return;
+
+  const primary = alerts[0];
+  const sevClass = alertSeverityClass(primary.severity);
+  sheet.classList.remove("severity-extreme", "severity-severe", "severity-moderate", "severity-minor");
+  sheet.classList.add(sevClass);
+
+  const kickerEl = document.getElementById("alert-modal-kicker");
+  if (kickerEl) {
+    const cityPrefix = state.location?.name ? `${state.location.name.toUpperCase()} · ` : "";
+    kickerEl.textContent = `⚠️ ${cityPrefix}OFFICIAL WEATHER ALERT`;
+  }
+  const titleEl = document.getElementById("alert-modal-title");
+  if (titleEl) titleEl.textContent = primary.event || "Weather Advisory";
+
+  const sevBadgeEl = document.getElementById("alert-modal-severity-badge");
+  if (sevBadgeEl) {
+    sevBadgeEl.className = `alerts-severity-badge ${sevClass}`;
+    sevBadgeEl.textContent = primary.severity || "Advisory";
+  }
+  const urgencyBadgeEl = document.getElementById("alert-modal-urgency-badge");
+  if (urgencyBadgeEl) {
+    urgencyBadgeEl.textContent = primary.urgency || "Active";
+  }
+  const countEl = document.getElementById("alert-modal-count-label");
+  if (countEl) {
+    countEl.textContent =
+      alerts.length > 1
+        ? `${alerts.length} active alerts`
+        : primary.senderName || "National Weather Service";
+  }
+
+  const timeFmt = {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  };
+  const listEl = document.getElementById("alert-modal-list");
+  if (listEl) {
+    listEl.innerHTML = alerts
+      .map((a) => {
+        const aSev = alertSeverityClass(a.severity);
+        const effStr = a.effective ? formatCityTime(a.effective, timeFmt) : "Immediate";
+        const expStr = a.expires ? formatCityTime(a.expires, timeFmt) : "Until further notice";
+        return `
+          <article class="alert-detail-card ${aSev}">
+            <div class="alert-detail-card-head">
+              <span class="alert-detail-event">${escapeHtml(a.event)}</span>
+              <span class="alerts-severity-badge ${aSev}">${escapeHtml(a.severity)}</span>
+            </div>
+            ${a.headline ? `<div class="alert-detail-headline">${escapeHtml(a.headline)}</div>` : ""}
+            <div class="alert-detail-times">
+              <div class="alert-time-box">
+                <span class="alert-time-label">Effective (Local)</span>
+                <span>${escapeHtml(effStr)}</span>
+              </div>
+              <div class="alert-time-box">
+                <span class="alert-time-label">Expires (Local)</span>
+                <span>${escapeHtml(expStr)}</span>
+              </div>
+            </div>
+            ${a.areaDesc ? `<div class="alert-detail-area">${escapeHtml(a.areaDesc)}</div>` : ""}
+            ${a.description ? `<div class="alert-detail-body">${escapeHtml(a.description)}</div>` : ""}
+            ${a.instruction ? `<div class="alert-detail-instruction">${escapeHtml(a.instruction)}</div>` : ""}
+            ${
+              a.url
+                ? `<a class="alert-detail-link" href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">Official bulletin ↗</a>`
+                : ""
+            }
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  modal.hidden = false;
+  syncModalBodyOpenState();
+  const closeBtn = document.getElementById("alert-modal-close");
+  if (closeBtn) closeBtn.focus();
+}
+
+function closeAlertDetailModal() {
+  const modal = document.getElementById("alert-detail-modal");
+  const sheet = document.getElementById("alert-modal-sheet");
+  if (modal) modal.hidden = true;
+  if (sheet) sheet.style.transform = "";
+  syncModalBodyOpenState();
+}
+
+/* Next-Hour Precipitation Curve & Headline */
 function renderNextHourNowcast(
   minuteRates,
   currentHour,
   minuteRatesMin = state.weather?.minuteRatesMin,
-  minuteRatesMax = state.weather?.minuteRatesMax
+  minuteRatesMax = state.weather?.minuteRatesMax,
+  minutePrecipTypes = state.weather?.minutePrecipTypes60m,
+  minuteIntensityErrors = state.weather?.minuteIntensityErrors60m
 ) {
   const headlineEl = document.getElementById("nowcast-headline");
   const subEl = document.getElementById("nowcast-subheadline");
   const badgeEl = document.getElementById("nowcast-updated-label");
   const canvas = document.getElementById("nowcast-canvas");
-  if (!canvas) return;
+  if (!canvas || !Array.isArray(minuteRates) || !minuteRates.length) return;
 
   const dopTel = dopplerRadarMap.telemetry;
   if (badgeEl) {
     badgeEl.textContent =
       dopTel && dopTel.inConusGrid
-        ? `📡 1km Doppler (${dopTel.currentDbz.toFixed(0)} dBZ)`
+        ? `📡 Züs 1km Doppler (${dopTel.currentDbz.toFixed(0)} dBZ)`
         : "Down to the Minute";
   }
+
+  const normalizePhase = (raw) => {
+    const s = String(raw || "").toLowerCase();
+    if (!s || s === "none" || s === "dry") return null;
+    if (s.includes("snow") || s.includes("flurr")) return "snow";
+    if (
+      s.includes("sleet") ||
+      s.includes("mix") ||
+      s.includes("ice") ||
+      s.includes("freez") ||
+      s.includes("hail") ||
+      s.includes("graupel")
+    ) {
+      return "sleet";
+    }
+    return "rain";
+  };
+
+  const phasePalette = {
+    rain: {
+      stroke: "#58c7ff",
+      fillTop: "rgba(56, 189, 248, 0.68)",
+      fillBottom: "rgba(56, 189, 248, 0.04)",
+      noun: "rain",
+    },
+    snow: {
+      stroke: "#f1f5f9",
+      fillTop: "rgba(241, 245, 249, 0.72)",
+      fillBottom: "rgba(226, 232, 240, 0.08)",
+      noun: "snow",
+    },
+    sleet: {
+      stroke: "#c084fc",
+      fillTop: "rgba(192, 132, 252, 0.70)",
+      fillBottom: "rgba(168, 85, 247, 0.06)",
+      noun: "sleet",
+    },
+  };
 
   const threshold = 0.08; // mm/hr perceptible rain threshold
   const maxRate = Math.max(...minuteRates);
@@ -11237,7 +12764,7 @@ function renderNextHourNowcast(
         const distStr = state.useImperial
           ? `${(dopTel.nearestEchoKm * 0.621371).toFixed(1)} mi`
           : `${dopTel.nearestEchoKm.toFixed(1)} km`;
-        subEl.textContent = `Nearest 1km Doppler echo ${distStr} ${
+        subEl.textContent = `Nearest Züs 1km Doppler echo ${distStr} ${
           dopTel.nearestEchoCompass || ""
         } (35km peak ${dopTel.maxDbzNearby.toFixed(0)} dBZ, tracking ${
           dopTel.stormMotionCompass
@@ -11256,8 +12783,23 @@ function renderNextHourNowcast(
   if (heroNowcastGrid) heroNowcastGrid.classList.remove("is-dry");
   if (chartBox) chartBox.removeAttribute("hidden");
 
-  const pType = state.weather?.precipType || currentHour?.precipType || "rain";
-  const pNoun = pType === "snow" ? "snow" : pType === "sleet" ? "sleet" : "rain";
+  const fallbackPhase =
+    normalizePhase(state.weather?.precipType || currentHour?.precipType) || "rain";
+  const minutePhases = minuteRates.map((_, idx) => {
+    const ph = Array.isArray(minutePrecipTypes)
+      ? normalizePhase(minutePrecipTypes[idx])
+      : null;
+    return ph || fallbackPhase;
+  });
+  const wetPhaseCounts = { rain: 0, snow: 0, sleet: 0 };
+  minuteRates.forEach((r, idx) => {
+    if (Number(r || 0) >= threshold) {
+      wetPhaseCounts[minutePhases[idx]] = (wetPhaseCounts[minutePhases[idx]] || 0) + 1;
+    }
+  });
+  const dominantPhase =
+    Object.entries(wetPhaseCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || fallbackPhase;
+  const pNoun = phasePalette[dominantPhase]?.noun || "rain";
   const pNounCap = pNoun.charAt(0).toUpperCase() + pNoun.slice(1);
 
   if (currentlyWet) {
@@ -11292,7 +12834,7 @@ function renderNextHourNowcast(
     if (subEl) {
       subEl.textContent =
         dopTel && dopTel.inConusGrid
-          ? `1km Doppler trajectory (${dopTel.stormMotionCompass} at ${formatWind(
+          ? `Züs 1km Doppler trajectory (${dopTel.stormMotionCompass} at ${formatWind(
               dopTel.stormMotionKmh
             )}) indicates approaching ${pNoun}.`
           : `60-minute radar trajectory indicates approaching ${pNoun}.`;
@@ -11333,7 +12875,7 @@ function renderNextHourNowcast(
   });
   ctx.setLineDash([]);
 
-  // Plot smooth curve & multi-model min/max estimation band (scale 0..9 mm/hr)
+  // Plot smooth curve & uncertainty estimation band (scale 0..9 mm/hr)
   const scaleMax = 9.0;
   const isCompactH = H <= 58;
   const yBottom = H - (isCompactH ? 3 : 5);
@@ -11347,27 +12889,46 @@ function renderNextHourNowcast(
   const points = [];
   const upperPoints = [];
   const lowerPoints = [];
+  let hasBandSignal = false;
 
   for (let i = 0; i < minuteRates.length; i++) {
     const x = (i / Math.max(1, minuteRates.length - 1)) * W;
-    const rMain = Number(minuteRates[i] ?? 0);
-    const rMin =
-      Array.isArray(minuteRatesMin) && minuteRatesMin[i] !== undefined
-        ? Number(minuteRatesMin[i])
-        : Math.max(0, rMain * 0.7);
-    const rMax =
-      Array.isArray(minuteRatesMax) && minuteRatesMax[i] !== undefined
-        ? Number(minuteRatesMax[i])
-        : Math.max(rMain * 1.3 + 0.35, 0.5);
+    const rMain = Math.max(0, Number(minuteRates[i] ?? 0));
+    const hasErr =
+      Array.isArray(minuteIntensityErrors) &&
+      minuteIntensityErrors[i] !== null &&
+      minuteIntensityErrors[i] !== undefined &&
+      Number.isFinite(Number(minuteIntensityErrors[i]));
+    const err = hasErr ? Math.max(0, Number(minuteIntensityErrors[i])) : null;
+    const hasMinMax =
+      Array.isArray(minuteRatesMin) &&
+      minuteRatesMin[i] !== undefined &&
+      Array.isArray(minuteRatesMax) &&
+      minuteRatesMax[i] !== undefined;
+
+    const rMin = hasMinMax
+      ? Math.max(0, Number(minuteRatesMin[i]))
+      : err !== null
+      ? Math.max(0, rMain - err)
+      : Math.max(0, rMain * 0.7);
+    const rMax = hasMinMax
+      ? Math.max(rMain, Number(minuteRatesMax[i]))
+      : err !== null
+      ? rMain + err
+      : rMain > 0.01
+      ? rMain * 1.3 + 0.2
+      : 0;
+
+    if (rMax - rMin > 0.01) hasBandSignal = true;
 
     const yMain = rateToY(rMain);
     let yUp = rateToY(Math.max(rMain, rMax));
     let yLow = rateToY(Math.min(rMain, rMin));
 
-    // Guarantee a legible light-gray estimation envelope around the curve
-    if (yLow - yUp < 9) {
-      yUp = Math.max(yTop - 2, Math.min(yUp, yMain - 6));
-      yLow = Math.min(H - 1, Math.max(yLow, yMain + 3.5));
+    // Preserve a readable uncertainty envelope only where spread/rain exists
+    if ((rMax - rMin > 0.01 || rMain >= threshold) && yLow - yUp < 5) {
+      yUp = Math.max(yTop - 2, Math.min(yUp, yMain - 3.5));
+      yLow = Math.min(yBottom, Math.max(yLow, yMain + 2));
     }
 
     points.push({ x, y: yMain });
@@ -11375,11 +12936,11 @@ function renderNextHourNowcast(
     lowerPoints.push({ x, y: yLow });
   }
 
-  // 1) Light gray multi-model min/max estimation band fill & dashed envelope edges
-  if (upperPoints.length > 1) {
+  // 1) Uncertainty band fill & dashed envelope edges
+  if (hasBandSignal && upperPoints.length > 1) {
     const bandGrad = ctx.createLinearGradient(0, yTop, 0, H);
-    bandGrad.addColorStop(0, "rgba(226, 232, 240, 0.28)");
-    bandGrad.addColorStop(1, "rgba(148, 163, 184, 0.18)");
+    bandGrad.addColorStop(0, "rgba(226, 232, 240, 0.26)");
+    bandGrad.addColorStop(1, "rgba(148, 163, 184, 0.14)");
 
     ctx.beginPath();
     upperPoints.forEach((p, idx) => {
@@ -11394,8 +12955,8 @@ function renderNextHourNowcast(
     ctx.fill();
 
     ctx.save();
-    ctx.strokeStyle = "rgba(203, 213, 225, 0.52)";
-    ctx.lineWidth = 1.15;
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.48)";
+    ctx.lineWidth = 1.1;
     ctx.setLineDash([3, 3]);
 
     ctx.beginPath();
@@ -11414,29 +12975,46 @@ function renderNextHourNowcast(
     ctx.restore();
   }
 
-  // 2) Primary precipitation area fill & curve
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, "rgba(56, 189, 248, 0.68)");
-  grad.addColorStop(1, "rgba(56, 189, 248, 0.04)");
+  // 2) Phase-colored precipitation area fill & curve (rain=cyan, snow=ice-white, sleet=violet)
+  const segments = [];
+  let segStart = 0;
+  for (let i = 1; i < points.length; i++) {
+    if (minutePhases[i] !== minutePhases[segStart]) {
+      segments.push({ phase: minutePhases[segStart], start: segStart, end: i - 1 });
+      segStart = i;
+    }
+  }
+  segments.push({ phase: minutePhases[segStart], start: segStart, end: points.length - 1 });
 
-  ctx.beginPath();
-  ctx.moveTo(0, H);
-  points.forEach((p) => ctx.lineTo(p.x, p.y));
-  ctx.lineTo(W, H);
-  ctx.closePath();
-  ctx.fillStyle = grad;
-  ctx.fill();
+  segments.forEach((seg) => {
+    const pal = phasePalette[seg.phase] || phasePalette.rain;
+    const endIdx = Math.min(points.length - 1, seg.end + 1);
+    const slice = points.slice(seg.start, endIdx + 1);
+    if (slice.length < 2) return;
 
-  ctx.beginPath();
-  points.forEach((p, idx) => {
-    if (idx === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, pal.fillTop);
+    grad.addColorStop(1, pal.fillBottom);
+
+    ctx.beginPath();
+    ctx.moveTo(slice[0].x, H);
+    slice.forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(slice[slice.length - 1].x, H);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    slice.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.strokeStyle = pal.stroke;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
   });
-  ctx.strokeStyle = "#58c7ff";
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.stroke();
 
   if (!canvas._nowcastResizeBound && typeof ResizeObserver !== "undefined") {
     canvas._nowcastResizeBound = true;
@@ -11450,7 +13028,9 @@ function renderNextHourNowcast(
           state.weather.minuteRates,
           state.weather.hourly?.[0],
           state.weather.minuteRatesMin,
-          state.weather.minuteRatesMax
+          state.weather.minuteRatesMax,
+          state.weather.minutePrecipTypes60m,
+          state.weather.minuteIntensityErrors60m
         );
       }
     });
@@ -11511,36 +13091,30 @@ function getHourlyMetricDescriptor(mode) {
         bandFill: "rgba(96, 165, 250, 0.24)",
         bandStroke: "rgba(96, 165, 250, 0.48)",
         extract: (h) => {
-          const hasTraceRisk = h.precipMm > 0.01 || h.precipProb >= 20;
-          if (!hasTraceRisk) {
-            return { val: 0, min: 0, max: 0 };
-          }
-          const effVal = h.precipMm >= 0.127 ? h.precipMm : Math.max(h.precipMm, 0.08);
-          const fallback = h.precipMm >= 0.127 ? Math.max(0.25, h.precipMm * 0.35) : 0.16;
-          return {
-            val: effVal,
-            min: h.precipMmMin ?? Math.max(0, h.precipMm - fallback),
-            max: h.precipMmMax && h.precipMmMax > effVal ? h.precipMmMax : effVal + fallback,
-          };
+          const val = Math.max(0, Number(h.precipMm ?? 0));
+          const min = Math.max(0, Number(h.precipMmMin ?? val));
+          const max = Math.max(val, Number(h.precipMmMax ?? val));
+          return { val, min, max };
         },
         formatNode: (v, h) => {
-          const rawMm = h?.precipMm ?? v;
-          const prob = h?.precipProb ?? 0;
+          const rawMm = Math.max(0, Number(h?.precipMm ?? v ?? 0));
           if (imp) {
             const inches = rawMm / 25.4;
             if (inches >= 0.005) return `${inches.toFixed(2)}"`;
-            if (rawMm > 0.01 || prob >= 20) return "Trace";
+            if (rawMm > 0.005) return "Trace";
             return '0"';
           }
           if (rawMm >= 0.05) return `${rawMm.toFixed(1)}mm`;
-          if (rawMm > 0.01 || prob >= 20) return "Trace";
+          if (rawMm > 0.005) return "Trace";
           return "0mm";
         },
         formatFull: (v) => formatPrecipAmount(v),
-        formatSpread: (s) =>
-          imp
+        formatSpread: (s) => {
+          if (!Number.isFinite(s) || s <= 0.005) return imp ? '±0.00"' : "±0.0mm";
+          return imp
             ? `±${Math.max(0.01, s / 25.4 / 2).toFixed(2)}"`
-            : `±${Math.max(0.1, s / 2).toFixed(1)}mm`,
+            : `±${Math.max(0.1, s / 2).toFixed(1)}mm`;
+        },
       };
     case "wind":
       return {
@@ -11955,7 +13529,8 @@ function renderHourlyCurveIntoContainer(
     const s = series[idx];
     const pt = mainPts[idx];
 
-    const isMidnight = idx > 0 && item.time.getHours() === 0;
+    const hourClock = getCityClockParts(item.time);
+    const isMidnight = idx > 0 && (item.hourNum !== undefined ? item.hourNum === 0 : hourClock.hour === 0);
     const isNow = showNowOnFirst && idx === 0;
 
     const col = document.createElement("div");
@@ -11969,16 +13544,15 @@ function renderHourlyCurveIntoContainer(
     if (isNow) {
       rawTime = "NOW";
     } else if (showDayDividers && isMidnight) {
-      const dayShort = item.time
-        .toLocaleDateString([], { weekday: "short" })
-        .toUpperCase();
+      const dayShort = formatCityDateFromKey(item.dateKey || hourClock.dateKey, {
+        weekday: "short",
+      }).toUpperCase();
       rawTime =
         colW <= 46
           ? `<span class="day-divider-pill">${dayShort}</span>`
           : `<span class="day-divider-pill">${dayShort}</span> 12AM`;
     } else {
-      rawTime = item.time
-        .toLocaleTimeString([], { hour: "numeric", hour12: true })
+      rawTime = formatCityTime(item.time, { hour: "numeric", hour12: true })
         .replace(/\s+/g, "")
         .toUpperCase();
     }
@@ -12252,8 +13826,9 @@ function renderDailyForecast(daily) {
   const totalSpan = Math.max(1, globalMax - globalMin);
 
   // Build natural-language 10-day summary aligned with displayed integers & disambiguated weekdays
+  const tempUnit = state.useImperial ? "F" : "C";
   const displayedHighs = daily.map((d) =>
-    state.unit === "F" ? Math.round((d.tempMax * 9) / 5 + 32) : Math.round(d.tempMax)
+    state.useImperial ? Math.round((d.tempMax * 9) / 5 + 32) : Math.round(d.tempMax)
   );
   let peakIdx = 0;
   for (let i = 1; i < daily.length; i++) {
@@ -12261,19 +13836,24 @@ function renderDailyForecast(daily) {
       peakIdx = i;
     }
   }
+  const utcDayCtx = { ianaTimezone: "UTC", utcOffsetSeconds: 0 };
   const formatDailyWhen = (dObj, idx, includePrep) => {
-    const wk = dObj.date.toLocaleDateString([], { weekday: "long" });
+    const wk = dObj.dateKey
+      ? formatCityDateFromKey(dObj.dateKey, { weekday: "long" })
+      : formatCityTime(dObj.date, { weekday: "long" }, utcDayCtx);
     if (idx === 0) return "today";
     if (idx === 1) return `tomorrow (${wk})`;
     if (idx >= 7) {
-      const md = dObj.date.toLocaleDateString([], { month: "short", day: "numeric" });
+      const md = dObj.dateKey
+        ? formatCityDateFromKey(dObj.dateKey, { month: "short", day: "numeric" })
+        : formatCityTime(dObj.date, { month: "short", day: "numeric" }, utcDayCtx);
       return `next ${wk} (${md})`;
     }
     return includePrep ? `on ${wk}` : wk;
   };
   const peakWhen = formatDailyWhen(daily[peakIdx], peakIdx, true);
   const peakScope = peakIdx < 7 ? "weekly highs" : "10-day highs";
-  const peakTempStr = `${displayedHighs[peakIdx]}°${state.unit}`;
+  const peakTempStr = `${displayedHighs[peakIdx]}°${tempUnit}`;
   const firstWetIdx = daily.findIndex((d) => {
     const pop = Math.round(d.precipProb ?? 0);
     const wmo = Number(d.wmoCode ?? 0);
@@ -12305,12 +13885,16 @@ function renderDailyForecast(daily) {
 
   daily.forEach((dItem, idx) => {
     const cond = dItem.condition || conditionFromWMO(dItem.wmoCode);
-    const shortWk = dItem.date.toLocaleDateString([], { weekday: "short" }).toUpperCase();
+    const shortWk = (dItem.dateKey
+      ? formatCityDateFromKey(dItem.dateKey, { weekday: "short" })
+      : formatCityTime(dItem.date, { weekday: "short" }, utcDayCtx)
+    ).toUpperCase();
+    const dayNum = dItem.dateKey ? Number(dItem.dateKey.slice(8, 10)) : dItem.date.getUTCDate();
     const dayName =
       idx === 0
         ? "TODAY"
         : idx >= 7
-        ? `${shortWk} ${dItem.date.getDate()}`
+        ? `${shortWk} ${dayNum}`
         : shortWk;
     const rawLeftPct = ((dItem.tempMin - globalMin) / totalSpan) * 100;
     const rawWidthPct = ((dItem.tempMax - dItem.tempMin) / totalSpan) * 100;
@@ -12413,13 +13997,23 @@ function renderDailyForecast(daily) {
     const fullDayLabel =
       idx === 0
         ? "Today"
-        : dItem.date.toLocaleDateString([], {
+        : dItem.dateKey
+        ? formatCityDateFromKey(dItem.dateKey, {
             weekday: "long",
             month: "short",
             day: "numeric",
-          });
+          })
+        : formatCityTime(
+            dItem.date,
+            {
+              weekday: "long",
+              month: "short",
+              day: "numeric",
+            },
+            utcDayCtx
+          );
 
-    // Mirror Hourly Forecast chart inside each 10-day drawer
+    // Mirror Hourly Forecast chart lazily when the user expands a day drawer
     const isMobileDay = window.innerWidth <= 640;
     const dayChartOpts = {
       showNowOnFirst: idx === 0,
@@ -12444,27 +14038,34 @@ function renderDailyForecast(daily) {
       },
     };
 
-    renderHourlyCurveIntoContainer(
-      dayScrollEl,
-      dayHours,
-      activeDayMode,
-      dayChartOpts
-    );
-
-    bindMetricDropdown(dayDropdownEl, activeDayMode, (mode) => {
-      state.dailyModes[idx] = mode;
-      const prevLeft = dayScrollEl.scrollLeft;
+    const ensureDayAccordionRendered = () => {
+      if (wrapper._dayContentInitialized) return;
+      wrapper._dayContentInitialized = true;
+      const modeNow = state.dailyModes[idx] || "temp";
       const mobileNow = window.innerWidth <= 640;
       dayChartOpts.colW = mobileNow ? getMobileHourlyColWidth(dayScrollEl) : 74;
       dayChartOpts.H = mobileNow ? 114 : 196;
       renderHourlyCurveIntoContainer(
         dayScrollEl,
         dayHours,
-        mode,
+        modeNow,
         dayChartOpts
       );
-      dayScrollEl.scrollLeft = prevLeft;
-    });
+      bindMetricDropdown(dayDropdownEl, modeNow, (mode) => {
+        state.dailyModes[idx] = mode;
+        const prevLeft = dayScrollEl.scrollLeft;
+        const isMob = window.innerWidth <= 640;
+        dayChartOpts.colW = isMob ? getMobileHourlyColWidth(dayScrollEl) : 74;
+        dayChartOpts.H = isMob ? 114 : 196;
+        renderHourlyCurveIntoContainer(
+          dayScrollEl,
+          dayHours,
+          mode,
+          dayChartOpts
+        );
+        dayScrollEl.scrollLeft = prevLeft;
+      });
+    };
 
     const rowBtn = wrapper.querySelector(".daily-row-btn");
     rowBtn.addEventListener("click", () => {
@@ -12480,6 +14081,9 @@ function renderDailyForecast(daily) {
       });
       wrapper.classList.toggle("open", willOpen);
       rowBtn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        ensureDayAccordionRendered();
+      }
     });
 
     list.appendChild(wrapper);
@@ -12577,8 +14181,7 @@ const hourModalState = {
 function formatHourShortLabel(item, isNow = false) {
   if (!item || !item.time) return "--";
   if (isNow) return "NOW";
-  return item.time
-    .toLocaleTimeString([], { hour: "numeric", hour12: true })
+  return formatCityTime(item.time, { hour: "numeric", hour12: true })
     .replace(/\s+/g, "")
     .toUpperCase();
 }
@@ -12616,10 +14219,7 @@ function closeHourDetailModal() {
   const sheet = document.getElementById("hour-modal-sheet");
   if (!modal || modal.hasAttribute("hidden")) return;
 
-  const tileModal = document.getElementById("tile-detail-modal");
-  if (!tileModal || tileModal.hasAttribute("hidden")) {
-    document.body.classList.remove("modal-open");
-  }
+  syncModalBodyOpenState("hour-detail-modal");
   if (sheet) {
     sheet.style.transform = "";
     sheet.style.transition = "";
@@ -12686,12 +14286,12 @@ function renderHourDetailModalContent() {
     }`;
   }
 
-  const dateStr = item.time.toLocaleDateString([], {
+  const dateStr = formatCityTime(item.time, {
     weekday: "short",
     month: "short",
     day: "numeric",
   });
-  const clockStr = item.time.toLocaleTimeString([], {
+  const clockStr = formatCityTime(item.time, {
     hour: "numeric",
     minute: "2-digit",
   });
@@ -12830,7 +14430,7 @@ function renderHourDetailModalContent() {
             <span class="hour-metric-icon" style="color: ${accent}">${getHourlyMetricIconSVG("precip")}</span>
             <span class="hour-metric-label">${label}</span>
           </span>
-          <span class="hour-metric-active-tag" style="background: rgba(125, 211, 252, 0.15); color: ${accent}">Kuchera SLR</span>
+          <span class="hour-metric-active-tag" style="background: rgba(125, 211, 252, 0.15); color: ${accent}">Snow-Liquid Ratio</span>
         </div>
         <div class="hour-metric-mid">
           <span class="hour-metric-val">${accumFormatted}</span>
@@ -12881,7 +14481,7 @@ function closeTileDetailModal() {
   const sheet = document.getElementById("tile-modal-sheet");
   if (!modal || modal.hasAttribute("hidden")) return;
 
-  document.body.classList.remove("modal-open");
+  syncModalBodyOpenState("tile-detail-modal");
   if (sheet) {
     sheet.style.transform = "";
     sheet.style.transition = "";
@@ -12979,9 +14579,7 @@ function openTileDetailModal(tileType) {
         { label: "Cloud Attenuation", val: `${Math.round(w.cloudCover)}%`, sub: "Current sky cover" },
         {
           label: "Sunset Today",
-          val: w.sunset
-            ? new Date(w.sunset).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-            : "--:--",
+          val: w.sunset ? parseClockParts(w.sunset)?.label || "--:--" : "--:--",
           sub: "End of solar exposure",
         },
       ];
@@ -13072,19 +14670,6 @@ function openTileDetailModal(tileType) {
     }
 
     case "solar": {
-      const parseClockParts = (iso) => {
-        if (!iso || typeof iso !== "string") return null;
-        const tIdx = iso.indexOf("T");
-        const timePart = tIdx >= 0 ? iso.slice(tIdx + 1) : iso;
-        const [hStr, mStr] = timePart.split(":");
-        const h = Number(hStr);
-        const m = Number((mStr || "00").slice(0, 2));
-        if (Number.isNaN(h) || Number.isNaN(m)) return null;
-        const ampm = h >= 12 ? "PM" : "AM";
-        const h12 = h % 12 === 0 ? 12 : h % 12;
-        const mPad = m < 10 ? `0${m}` : `${m}`;
-        return { label: `${h12}:${mPad} ${ampm}`, totalMin: h * 60 + m };
-      };
       const srParts = parseClockParts(w.sunrise);
       const ssParts = parseClockParts(w.sunset);
       const sr = srParts ? srParts.label : "--:--";
@@ -13146,7 +14731,7 @@ function openTileDetailModal(tileType) {
       primaryEl.textContent = `${pop}% PoP`;
       badgeEl.textContent = maxRate >= 0.08 ? `${maxRate.toFixed(1)} mm/hr Peak` : "Dry Next 60m";
       narrativeEl.textContent =
-        "Assimilating 1km NEXRAD Doppler reflectivity with HRRR, ECMWF, GFS, and ICON precipitation ensembles across the next 24 hours.";
+        "Assimilating Züs 1km Doppler reflectivity with HRRR, ECMWF, GFS, and ICON precipitation ensembles across the next 24 hours.";
       chartMode = "precip";
       jumpLabel = "View Precip Chance on 10-Day Timeline ↗";
       stats = [
@@ -13190,14 +14775,26 @@ function openTileDetailModal(tileType) {
     if (chartLabelEl) {
       chartLabelEl.textContent = `24-Hour ${desc.label} Curve + Model Envelope`;
     }
+    if (spreadBadgeEl) {
+      const spreads = next24
+        .map((h) => desc.extract(h))
+        .map((pt) => Math.max(0, Number(pt.max ?? pt.val) - Number(pt.min ?? pt.val)))
+        .filter(Number.isFinite);
+      const avgSpread = spreads.length
+        ? spreads.reduce((a, b) => a + b, 0) / spreads.length
+        : 0;
+      spreadBadgeEl.textContent =
+        avgSpread > 0.005 ? `Avg Spread ${desc.formatSpread(avgSpread)}` : "Model Envelope";
+    }
     renderHourlyCurveIntoContainer(chartScrollEl, next24, chartMode, {
       showNowOnFirst: true,
       showDayDividers: true,
       colW: 54,
       H: 152,
     });
-  } else if (chartSecEl) {
-    chartSecEl.setAttribute("hidden", "");
+  } else {
+    if (chartSecEl) chartSecEl.setAttribute("hidden", "");
+    if (spreadBadgeEl) spreadBadgeEl.textContent = "Model Envelope";
   }
 
   // Render structured sub-metrics breakdown cards (or full 4-model breakout for ensemble)
@@ -13361,7 +14958,7 @@ const atmosphereCanvas = {
       alpha: 0.038 + (i % 3) * 0.014,
     }));
 
-    // Apple Weather Cupertino-style optical lens-flare bokeh discs along the sun axis
+    // Ambient optical lens-flare bokeh discs along the sun axis
     this.bokehFlares = [
       { dist: 0.19, r: 22, rgb: "186, 230, 253", alpha: 0.12 },
       { dist: 0.29, r: 14, rgb: "254, 240, 138", alpha: 0.1 },
@@ -13379,14 +14976,41 @@ const atmosphereCanvas = {
     this.nextLightningAt = performance.now() + 3800 + Math.random() * 5500;
 
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let rafId = null;
 
-    const loop = (now) => {
-      if (document.visibilityState === "visible" && !reducedMotionQuery.matches) {
-        this.render(canvas, now);
+    const tick = (now) => {
+      rafId = null;
+      if (document.hidden || document.visibilityState !== "visible" || reducedMotionQuery.matches) {
+        return;
       }
-      requestAnimationFrame(loop);
+      this.render(canvas, now);
+      rafId = requestAnimationFrame(tick);
     };
-    requestAnimationFrame(loop);
+
+    const syncMotionLoop = () => {
+      const shouldRun =
+        !document.hidden &&
+        document.visibilityState === "visible" &&
+        !reducedMotionQuery.matches;
+      if (!shouldRun) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        return;
+      }
+      if (rafId === null) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener("visibilitychange", syncMotionLoop);
+    if (typeof reducedMotionQuery.addEventListener === "function") {
+      reducedMotionQuery.addEventListener("change", syncMotionLoop);
+    } else if (typeof reducedMotionQuery.addListener === "function") {
+      reducedMotionQuery.addListener(syncMotionLoop);
+    }
+    syncMotionLoop();
   },
 
   buildLightningBolt(W, H) {
@@ -13816,6 +15440,7 @@ function setupMobileBottomSheetSwipe() {
   bindSheetSwipeDismiss("radar-modal-sheet", "radar-sheet-grabber-bar", () =>
     dopplerRadarMap.closeModal()
   );
+  bindSheetSwipeDismiss("alert-modal-sheet", "alert-sheet-grabber-bar", closeAlertDetailModal);
 }
 
 /* City Search (Compact Desktop Pill + On-Click Recents + Keyboard Navigation) */
@@ -14115,13 +15740,14 @@ function setupCitySearch() {
 }
 
 /* Automatic & Manual GPS Location Acquisition */
-function acquireUserLocation(isAutoStartup = false) {
+function acquireUserLocation(isAutoStartup = false, onSettled = null) {
   if (!navigator.geolocation) {
+    if (typeof onSettled === "function") onSettled(false);
     return;
   }
 
   const btn = document.getElementById("locate-me-btn");
-  if (!isAutoStartup) {
+  if (!isAutoStartup && btn) {
     btn.textContent = "Locating...";
   }
 
@@ -14134,37 +15760,50 @@ function acquireUserLocation(isAutoStartup = false) {
       const hasValidZip = /\b[A-Z0-9]{3,10}\b/i.test(
         (sanitizeRegionString(state.location?.region).split("•")[1] || "").trim()
       );
+      const alreadyLoadingOrLoaded = bootWeatherLoaded || weatherLoadSeqId > 0;
 
       if (isAutoStartup && sameAsCurrent && hasValidZip) {
+        if (!alreadyLoadingOrLoaded) {
+          loadWeatherForCurrentLocation();
+          if (typeof onSettled === "function") onSettled(true);
+        } else if (typeof onSettled === "function") {
+          onSettled(false);
+        }
         return;
       }
 
       let cityName = "Current Location";
       let region = "";
       try {
-        const rev = await fetch(
-          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+        const rev = await fetchJsonWithTimeout(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
+          4000
         );
-        if (rev.ok) {
-          const info = await rev.json();
-          cityName = info.city || info.locality || "Current Location";
-          region = resolveReverseGeocodeRegion(info, cityName);
+        if (rev) {
+          cityName = rev.city || rev.locality || "Current Location";
+          region = resolveReverseGeocodeRegion(rev, cityName);
         }
       } catch (_) {}
 
       state.location = { name: cityName, region, latitude, longitude };
-      btn.innerHTML = `
+      if (btn) {
+        btn.innerHTML = `
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
         </svg> GPS`;
+      }
       saveRecentSearch(state.location);
       loadWeatherForCurrentLocation();
+      if (typeof onSettled === "function") onSettled(true);
     },
     () => {
-      btn.innerHTML = `
+      if (btn) {
+        btn.innerHTML = `
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
         </svg> GPS`;
+      }
+      if (typeof onSettled === "function") onSettled(false);
     },
     { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
   );
@@ -14217,6 +15856,9 @@ function setupControls() {
       renderHourDetailModalContent();
     }
     dopplerRadarMap.renderTelemetryStrip(dopplerRadarMap.telemetry);
+    if (dopplerRadarMap.lightningData) {
+      dopplerRadarMap.renderLightningStrikes(dopplerRadarMap.lightningData);
+    }
     scheduleCloudSync();
   });
 
@@ -14303,13 +15945,39 @@ function setupControls() {
     });
   }
 
+  // NWS Severe Weather Alerts Banner & Modal Controls
+  const alertsBanner = document.getElementById("weather-alerts-banner");
+  if (alertsBanner) {
+    alertsBanner.addEventListener("click", openAlertDetailModal);
+    alertsBanner.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openAlertDetailModal();
+      }
+    });
+  }
+  const alertModalBackdrop = document.getElementById("alert-detail-modal");
+  const alertModalCloseBtn = document.getElementById("alert-modal-close");
+  const alertModalDoneBtn = document.getElementById("alert-modal-done-btn");
+  if (alertModalCloseBtn) alertModalCloseBtn.addEventListener("click", closeAlertDetailModal);
+  if (alertModalDoneBtn) alertModalDoneBtn.addEventListener("click", closeAlertDetailModal);
+  if (alertModalBackdrop) {
+    alertModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === alertModalBackdrop) closeAlertDetailModal();
+    });
+  }
+
   document.addEventListener("keydown", (e) => {
+    const alertModalOpen =
+      alertModalBackdrop && !alertModalBackdrop.hidden && !alertModalBackdrop.hasAttribute("hidden");
     const hourModalOpen =
       hourModalBackdrop && !hourModalBackdrop.hasAttribute("hidden");
     const radarModalOpen = Boolean(dopplerRadarMap.isModalOpen);
     if (e.key === "Escape") {
       toggleMobileSearch(false);
-      if (radarModalOpen) {
+      if (alertModalOpen) {
+        closeAlertDetailModal();
+      } else if (radarModalOpen) {
         dopplerRadarMap.closeModal();
       } else if (hourModalOpen) {
         closeHourDetailModal();
@@ -15069,9 +16737,47 @@ document.addEventListener("DOMContentLoaded", () => {
   atmosphereCanvas.init();
   dopplerRadarMap.init();
 
-  // Preload initial forecast and automatically request GPS coordinates
-  loadWeatherForCurrentLocation();
-  acquireUserLocation(true);
+  // Preload forecast cleanly without double-fetching when geolocation is already granted
+  let initialFallbackTimer = null;
+  const triggerInitialLoad = () => {
+    if (initialFallbackTimer) {
+      clearTimeout(initialFallbackTimer);
+      initialFallbackTimer = null;
+    }
+    if (!bootWeatherLoaded && weatherLoadSeqId === 0) {
+      loadWeatherForCurrentLocation();
+    }
+  };
+
+  if (navigator.permissions && typeof navigator.permissions.query === "function") {
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((perm) => {
+        if (perm.state === "granted") {
+          initialFallbackTimer = setTimeout(triggerInitialLoad, 650);
+          acquireUserLocation(true, (didStartLoad) => {
+            if (!didStartLoad) {
+              triggerInitialLoad();
+            } else if (initialFallbackTimer) {
+              clearTimeout(initialFallbackTimer);
+              initialFallbackTimer = null;
+            }
+          });
+        } else if (perm.state === "denied") {
+          loadWeatherForCurrentLocation();
+        } else {
+          loadWeatherForCurrentLocation();
+          acquireUserLocation(true);
+        }
+      })
+      .catch(() => {
+        loadWeatherForCurrentLocation();
+        acquireUserLocation(true);
+      });
+  } else {
+    loadWeatherForCurrentLocation();
+    acquireUserLocation(true);
+  }
 });
 
   </script>

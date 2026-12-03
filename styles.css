@@ -435,6 +435,7 @@ body.is-loading .hero-nowcast-grid,
 body.is-loading .hero-card,
 body.is-loading .hero-card > *,
 body.is-loading .nowcast-card,
+body.is-loading .alerts-banner,
 body.is-loading .timeline-card,
 body.is-loading .daily-card,
 body.is-loading .radar-map-card,
@@ -462,6 +463,7 @@ body.is-loading .site-footer {
 
 body.tiles-entering .hero-card,
 body.tiles-entering .nowcast-card,
+body.tiles-entering .alerts-banner,
 body.tiles-entering .timeline-card,
 body.tiles-entering .daily-card,
 body.tiles-entering .radar-map-card,
@@ -1185,6 +1187,10 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
     text-align: center;
   }
 
+  .hero-nowcast-grid.is-dry .hero-coords {
+    text-align: center;
+  }
+
   .hero-nowcast-grid.is-dry .hero-main-display {
     grid-column: 1 / -1;
     justify-content: center;
@@ -1235,6 +1241,40 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .hero-nowcast-grid.is-dry .nowcast-card.is-dry .nowcast-subheadline {
+    font-size: 0.69rem;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero-nowcast-grid.is-dry .nowcast-card.is-dry .nowcast-updated-pill {
+    font-size: 0.58rem;
+    padding: 1.5px 6px;
+  }
+}
+
+.hero-coords {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(224, 242, 254, 0.72);
+  margin-top: 3px;
+}
+
+.nowcast-updated-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2.5px 8.5px;
+  border-radius: var(--radius-pill);
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  color: #bae6fd;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .section-header {
@@ -2354,6 +2394,7 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   right: 12px;
   z-index: 410;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
@@ -5763,6 +5804,445 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
 
   .hero-summary-col {
     text-align: center;
+  }
+}
+
+/* NWS Severe Weather Alerts Banner & Detail Sheet (Wave 4b) */
+.alerts-banner[hidden] {
+  display: none !important;
+}
+
+.alerts-banner {
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  border-radius: var(--radius-xl);
+  transition:
+    transform 0.24s var(--spring-bounce),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.alerts-banner:hover {
+  transform: translateY(-1px);
+}
+
+.alerts-banner:active {
+  transform: scale(0.992);
+}
+
+.alerts-banner.severity-extreme,
+.alerts-banner.severity-severe {
+  background: linear-gradient(145deg, rgba(225, 29, 72, 0.26) 0%, rgba(136, 19, 55, 0.2) 100%);
+  border-color: rgba(251, 113, 133, 0.58);
+  box-shadow: var(--glass-specular), 0 14px 32px -10px rgba(225, 29, 72, 0.42);
+}
+
+.alerts-banner.severity-moderate {
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.22) 0%, rgba(146, 64, 14, 0.18) 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: var(--glass-specular), 0 12px 28px -10px rgba(245, 158, 11, 0.34);
+}
+
+.alerts-banner.severity-minor {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.18) 0%, rgba(30, 58, 138, 0.2) 100%);
+  border-color: rgba(125, 211, 252, 0.44);
+}
+
+.alerts-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.alerts-severity-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+}
+
+.severity-extreme .alerts-severity-badge,
+.severity-severe .alerts-severity-badge,
+.alerts-severity-badge.severity-extreme,
+.alerts-severity-badge.severity-severe {
+  background: rgba(225, 29, 72, 0.36);
+  border-color: rgba(253, 164, 175, 0.62);
+  color: #ffe4e6;
+}
+
+.severity-moderate .alerts-severity-badge,
+.alerts-severity-badge.severity-moderate {
+  background: rgba(245, 158, 11, 0.34);
+  border-color: rgba(253, 230, 138, 0.56);
+  color: #fef3c7;
+}
+
+.severity-minor .alerts-severity-badge,
+.alerts-severity-badge.severity-minor {
+  background: rgba(14, 165, 233, 0.26);
+  border-color: rgba(125, 211, 252, 0.5);
+  color: #e0f2fe;
+}
+
+.alerts-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.alerts-banner-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alerts-banner-event {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.alerts-count-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+}
+
+.alerts-count-pill[hidden] {
+  display: none !important;
+}
+
+.alerts-banner-headline {
+  font-size: 0.8rem;
+  color: rgba(241, 245, 249, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alerts-banner-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.alerts-banner-expires {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(241, 245, 249, 0.85);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.alerts-banner-chevron {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.78);
+  line-height: 1;
+}
+
+/* Alert Detail Modal */
+#alert-detail-modal {
+  z-index: 968;
+}
+
+.alert-modal-sheet {
+  max-width: 680px;
+}
+
+.alert-modal-sheet.severity-extreme,
+.alert-modal-sheet.severity-severe {
+  border-color: rgba(251, 113, 133, 0.5);
+}
+
+.alert-modal-sheet.severity-moderate {
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.alert-modal-sheet.severity-minor {
+  border-color: rgba(125, 211, 252, 0.42);
+}
+
+.alert-modal-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alert-modal-count-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.alert-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alert-detail-card {
+  background: var(--modal-inset-fill, var(--glass-fill-inset));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alert-detail-card.severity-extreme,
+.alert-detail-card.severity-severe {
+  border-color: rgba(251, 113, 133, 0.45);
+  background: linear-gradient(155deg, rgba(136, 19, 55, 0.24) 0%, rgba(14, 24, 48, 0.42) 100%);
+}
+
+.alert-detail-card.severity-moderate {
+  border-color: rgba(251, 191, 36, 0.42);
+  background: linear-gradient(155deg, rgba(146, 64, 14, 0.22) 0%, rgba(14, 24, 48, 0.42) 100%);
+}
+
+.alert-detail-card.severity-minor {
+  border-color: rgba(125, 211, 252, 0.36);
+}
+
+.alert-detail-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alert-detail-event {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.alert-detail-headline {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f8fafc;
+}
+
+.alert-detail-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-time-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alert-time-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.alert-detail-area {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.alert-detail-body {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+.alert-detail-instruction {
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 3px solid rgba(251, 191, 36, 0.75);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: #fef3c7;
+  white-space: pre-line;
+}
+
+.alert-detail-link {
+  align-self: flex-start;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7dd3fc;
+  text-decoration: none;
+}
+
+.alert-detail-link:hover {
+  text-decoration: underline;
+}
+
+.tile-modal-spread-badge {
+  font-size: 0.66rem;
+  padding: 3px 9px;
+}
+
+/* Interactive GLM Lightning Strike Pins & Tooltips on Leaflet Radar Map */
+.lightning-pin-wrap {
+  background: transparent;
+  border: none;
+}
+
+.lightning-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: transform 0.18s ease;
+}
+
+.lightning-pin:hover {
+  transform: scale(1.22);
+}
+
+.lightning-pin svg {
+  width: 14px;
+  height: 14px;
+  position: relative;
+  z-index: 2;
+}
+
+.lightning-pin-fresh {
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.52) 0%, rgba(250, 204, 21, 0.14) 68%, transparent 100%);
+  color: #fef08a;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.92));
+}
+
+.lightning-pin-fresh::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(253, 224, 71, 0.82);
+  animation: lightningPinPulse 2.1s ease-out infinite;
+}
+
+.lightning-pin-recent {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, transparent 72%);
+  color: #fbbf24;
+  filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.75));
+}
+
+.lightning-pin-old {
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.24) 0%, transparent 72%);
+  color: #cbd5e1;
+  opacity: 0.82;
+}
+
+@keyframes lightningPinPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.leaflet-tooltip.zus-lightning-tooltip,
+.zus-lightning-popup .leaflet-popup-content-wrapper {
+  background: linear-gradient(155deg, rgba(16, 28, 52, 0.86) 0%, rgba(10, 18, 36, 0.82) 100%);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border: 1px solid rgba(253, 224, 71, 0.45);
+  border-radius: 12px;
+  color: #f8fafc;
+  box-shadow: 0 8px 22px rgba(2, 6, 18, 0.48);
+  padding: 6px 10px;
+}
+
+.zus-lightning-popup .leaflet-popup-tip {
+  background: rgba(12, 22, 42, 0.86);
+}
+
+.zus-lightning-popup .leaflet-popup-content {
+  margin: 0;
+}
+
+.lightning-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lightning-tooltip strong {
+  color: #fef08a;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 640px) {
+  .alerts-banner {
+    padding: 11px 14px;
+    border-radius: 18px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .alerts-banner-right {
+    justify-content: space-between;
+    padding-left: 2px;
+  }
+
+  .alerts-banner-headline {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .alert-detail-times {
+    grid-template-columns: 1fr;
   }
 }
 
