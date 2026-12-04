@@ -2,6 +2,14 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.9.1] - 2026-12-04
+
+### Unit-Aware Precipitation Rates & Plain-English Radar Labels (`index.html`, `app.js`)
+- **Unit-Aware Precipitation Intensity**:
+  - Updated next-hour precipitation peak rates, radar point probe readouts, radar telemetry badges, and the precipitation detail sheet to follow the active Imperial (`in/hr`) or Metric (`mm/hr`) unit setting and update immediately when toggling units.
+- **Plain-English Radar Intensity Labels**:
+  - Removed technical `dBZ` radar reflectivity values across the web dashboard and radar HUD in favor of plain-English intensity labels and unit-aware precipitation rates.
+
 ## [v1.9.0] - 2026-12-03
 
 ### Severe Weather Alerts, Live Lightning Radar, Timezone Accuracy & Performance Overhaul (`index.html`, `styles.css`, `app.js`)

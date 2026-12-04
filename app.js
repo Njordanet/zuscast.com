@@ -387,6 +387,17 @@ function formatPrecipAmount(mm) {
   return `${mm.toFixed(1)} mm`;
 }
 
+function formatPrecipRate(mmHr) {
+  const safe = Number.isFinite(mmHr) && mmHr > 0 ? mmHr : 0;
+  if (state.useImperial) {
+    if (safe <= 0) return "0.00 in/hr";
+    const inHr = safe / 25.4;
+    return inHr < 0.01 ? "<0.01 in/hr" : `${inHr.toFixed(2)} in/hr`;
+  }
+  if (safe <= 0) return "0.0 mm/hr";
+  return safe < 0.1 ? "<0.1 mm/hr" : `${safe.toFixed(1)} mm/hr`;
+}
+
 function compassDirection(deg) {
   const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   return dirs[Math.round(((deg %= 360) < 0 ? deg + 360 : deg) / 45) % 8];
@@ -2460,7 +2471,6 @@ const dopplerRadarMap = {
 
     let precipCategory = "Clear";
     let rateMmHr = 0;
-    let dbzTag = "";
     const phaseLabel = this.formatPrecipPhaseLabel(tel?.radarPrecipPhase);
 
     if (
@@ -2480,9 +2490,6 @@ const dopplerRadarMap = {
         typeof tel.precipRateMmHr === "number" && tel.precipRateMmHr > 0
           ? tel.precipRateMmHr
           : this.mmHrFromDbz(tel.currentDbz);
-      if (tel.currentDbz >= 8.0) {
-        dbzTag = ` • ${Math.round(tel.currentDbz)} dBZ`;
-      }
     } else if (typeof surf?.precipMm === "number" && surf.precipMm > 0) {
       rateMmHr = surf.precipMm;
       precipCategory =
@@ -2491,12 +2498,9 @@ const dopplerRadarMap = {
 
     let precipStatusStr = "Clear";
     if (precipCategory !== "Clear" && rateMmHr > 0) {
-      const rateFormatted = state.useImperial
-        ? `${Math.max(0.01, Number((rateMmHr / 25.4).toFixed(2))).toFixed(2)} in/hr`
-        : `${Math.max(0.1, Number(rateMmHr.toFixed(1))).toFixed(1)} mm/hr`;
-      precipStatusStr = `${precipCategory}${dbzTag} • ${rateFormatted}`;
+      precipStatusStr = `${precipCategory} • ${formatPrecipRate(rateMmHr)}`;
     } else if (precipCategory !== "Clear") {
-      precipStatusStr = `${precipCategory}${dbzTag}`;
+      precipStatusStr = precipCategory;
     }
 
     const latLabel = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}`;
@@ -3396,14 +3400,14 @@ const dopplerRadarMap = {
         ? state.useImperial
           ? "0 mph"
           : "0 km/h"
-        : "10 dBZ";
+        : "Light";
     }
     if (legMaxEl) {
       legMaxEl.textContent = isWindMode
         ? state.useImperial
           ? "50+ mph"
           : "80+ km/h"
-        : "55+ dBZ";
+        : "Severe";
     }
 
     if (isWindMode) {
@@ -3419,7 +3423,7 @@ const dopplerRadarMap = {
       if (dbzLabelEl) dbzLabelEl.textContent = this.probedCoords ? "Probed" : "Wind";
       if (peakLabelEl) peakLabelEl.textContent = "Gust";
       if (echoLabelEl) {
-        echoLabelEl.textContent = this.layerMode === "both" ? "Echo" : "Scale";
+        echoLabelEl.textContent = this.layerMode === "both" ? "Precip" : "Scale";
       }
 
       const windWithDir = `${formatWind(windSample.speedKmh)} ${windSample.windFromCompass}`;
@@ -3428,11 +3432,20 @@ const dopplerRadarMap = {
       peakEl.textContent = gustStr;
 
       if (this.layerMode === "both") {
-        const curDbz = tel?.inConusGrid ? tel.currentDbz : 0;
-        const echoShort = curDbz > 0 ? `${curDbz.toFixed(0)} dBZ` : "0 dBZ";
+        const curRate = tel?.inConusGrid
+          ? typeof tel.precipRateMmHr === "number" && tel.precipRateMmHr > 0
+            ? tel.precipRateMmHr
+            : this.mmHrFromDbz(tel.currentDbz || 0)
+          : 0;
+        const isActive = Boolean(tel?.inConusGrid && ((tel.currentDbz || 0) >= 8.0 || curRate > 0.02));
+        const curCat = isActive
+          ? tel.intensityCategory && tel.intensityCategory !== "Clear"
+            ? tel.intensityCategory
+            : this.classifyDbz(tel.currentDbz)
+          : "Clear";
         echoEl.textContent =
-          curDbz > 0 ? `${curDbz.toFixed(0)} dBZ (${tel.intensityCategory})` : "0 dBZ (Clear)";
-        if (minSummaryEl) minSummaryEl.textContent = `${windWithDir} · ${echoShort}`;
+          isActive && curRate > 0.02 ? `${curCat} (${formatPrecipRate(curRate)})` : curCat;
+        if (minSummaryEl) minSummaryEl.textContent = `${windWithDir} · ${curCat}`;
       } else {
         echoEl.textContent = windSample.beaufort;
         if (minSummaryEl) minSummaryEl.textContent = `${windWithDir} · Gust ${gustStr}`;
@@ -3440,30 +3453,41 @@ const dopplerRadarMap = {
       return;
     }
 
-    if (dbzLabelEl) dbzLabelEl.textContent = this.probedCoords ? "Probed" : "Echo";
-    if (peakLabelEl) peakLabelEl.textContent = "Peak";
+    if (dbzLabelEl) dbzLabelEl.textContent = this.probedCoords ? "Probed" : "Precip";
+    if (peakLabelEl) peakLabelEl.textContent = !tel || !tel.inConusGrid ? "Chance" : "Nearby";
     if (echoLabelEl) echoLabelEl.textContent = "Storm";
 
     if (!tel || !tel.inConusGrid) {
       const precip = state.weather?.minuteRates?.[0] ?? 0;
-      const echoTxt = precip > 0.1 ? "Active Echo" : "0 dBZ (Clear)";
-      dbzEl.textContent = echoTxt;
+      const precipTxt = precip > 0.08 ? formatPrecipRate(precip) : "Clear";
+      dbzEl.textContent = precipTxt;
       peakEl.textContent = `${Math.round(state.weather?.hourly?.[0]?.precipProb ?? 0)}% PoP`;
       echoEl.textContent = `${formatWind(state.weather?.windSpeed ?? 15)} ${compassDirection(
         state.weather?.windDirection ?? 240
       )}`;
-      if (minSummaryEl) minSummaryEl.textContent = precip > 0.1 ? "Active Echo" : "0 dBZ · Clear";
+      if (minSummaryEl) minSummaryEl.textContent = precip > 0.08 ? `Rain · ${precipTxt}` : "Clear";
       return;
     }
 
-    const curDbz = tel.currentDbz;
+    const curRate =
+      typeof tel.precipRateMmHr === "number" && tel.precipRateMmHr > 0
+        ? tel.precipRateMmHr
+        : this.mmHrFromDbz(tel.currentDbz || 0);
+    const isActive = (tel.currentDbz || 0) >= 8.0 || curRate > 0.02;
+    const curCat = isActive
+      ? tel.intensityCategory && tel.intensityCategory !== "Clear"
+        ? tel.intensityCategory
+        : this.classifyDbz(tel.currentDbz)
+      : "Clear";
+    const nearbyCat =
+      (tel.maxDbzNearby || 0) >= 8.0 ? this.classifyDbz(tel.maxDbzNearby) : "Clear";
     dbzEl.textContent =
-      curDbz > 0 ? `${curDbz.toFixed(0)} dBZ (${tel.intensityCategory})` : "0 dBZ (Clear)";
-    peakEl.textContent = `${tel.maxDbzNearby.toFixed(0)} dBZ`;
+      isActive && curRate > 0.02 ? `${curCat} (${formatPrecipRate(curRate)})` : curCat;
+    peakEl.textContent = nearbyCat;
     echoEl.textContent = `${formatWind(tel.stormMotionKmh)} ${tel.stormMotionCompass}`;
     if (minSummaryEl) {
       minSummaryEl.textContent =
-        curDbz > 0 ? `${curDbz.toFixed(0)} dBZ · ${tel.intensityCategory}` : "0 dBZ · Clear";
+        isActive && curRate > 0.02 ? `${curCat} · ${formatPrecipRate(curRate)}` : curCat;
     }
   },
 };
@@ -5452,7 +5476,7 @@ function renderNextHourNowcast(
   if (badgeEl) {
     badgeEl.textContent =
       dopTel && dopTel.inConusGrid
-        ? `📡 Züs 1km Doppler (${dopTel.currentDbz.toFixed(0)} dBZ)`
+        ? "📡 Live Doppler"
         : "Down to the Minute";
   }
 
@@ -5519,11 +5543,14 @@ function renderNextHourNowcast(
         const distStr = state.useImperial
           ? `${(dopTel.nearestEchoKm * 0.621371).toFixed(1)} mi`
           : `${dopTel.nearestEchoKm.toFixed(1)} km`;
-        subEl.textContent = `Nearest Züs 1km Doppler echo ${distStr} ${
-          dopTel.nearestEchoCompass || ""
-        } (35km peak ${dopTel.maxDbzNearby.toFixed(0)} dBZ, tracking ${
+        const nearbyCat =
+          (dopTel.maxDbzNearby || 0) >= 8.0
+            ? dopplerRadarMap.classifyDbz(dopTel.maxDbzNearby).toLowerCase()
+            : "precipitation";
+        const dirSuffix = dopTel.nearestEchoCompass ? ` ${dopTel.nearestEchoCompass}` : "";
+        subEl.textContent = `Nearest ${nearbyCat} ${distStr}${dirSuffix}, tracking ${
           dopTel.stormMotionCompass
-        } at ${formatWind(dopTel.stormMotionKmh)}).`;
+        } at ${formatWind(dopTel.stormMotionKmh)}.`;
       } else {
         subEl.textContent =
           nextPrecipProb > 25
@@ -5567,11 +5594,7 @@ function renderNextHourNowcast(
       headlineEl.textContent = `${intensityLabel} continuing for the hour.`;
     }
     if (subEl) {
-      const dbzNote =
-        dopTel && dopTel.inConusGrid ? ` (${dopTel.currentDbz.toFixed(0)} dBZ overhead)` : "";
-      subEl.textContent = `Peak intensity ${maxRate.toFixed(
-        1
-      )} mm/hr${dbzNote} during the next 60 minutes.`;
+      subEl.textContent = `Peak intensity ${formatPrecipRate(maxRate)} during the next 60 minutes.`;
     }
   } else {
     const intensityLabel =
@@ -5589,7 +5612,7 @@ function renderNextHourNowcast(
     if (subEl) {
       subEl.textContent =
         dopTel && dopTel.inConusGrid
-          ? `Züs 1km Doppler trajectory (${dopTel.stormMotionCompass} at ${formatWind(
+          ? `Doppler trajectory (${dopTel.stormMotionCompass} at ${formatWind(
               dopTel.stormMotionKmh
             )}) indicates approaching ${pNoun}.`
           : `60-minute radar trajectory indicates approaching ${pNoun}.`;
@@ -7232,6 +7255,7 @@ function stepHourDetailModal(delta) {
 }
 
 function closeTileDetailModal() {
+  state.activeTileType = null;
   const modal = document.getElementById("tile-detail-modal");
   const sheet = document.getElementById("tile-modal-sheet");
   if (!modal || modal.hasAttribute("hidden")) return;
@@ -7250,6 +7274,7 @@ function closeTileDetailModal() {
 }
 
 function openTileDetailModal(tileType) {
+  state.activeTileType = tileType;
   const w = state.weather;
   const modal = document.getElementById("tile-detail-modal");
   const sheet = document.getElementById("tile-modal-sheet");
@@ -7484,14 +7509,14 @@ function openTileDetailModal(tileType) {
       kickerEl.textContent = "🌧️ HYPERLOCAL NOWCAST & NWP";
       titleEl.textContent = "Precipitation Probability & Rate";
       primaryEl.textContent = `${pop}% PoP`;
-      badgeEl.textContent = maxRate >= 0.08 ? `${maxRate.toFixed(1)} mm/hr Peak` : "Dry Next 60m";
+      badgeEl.textContent = maxRate >= 0.08 ? `${formatPrecipRate(maxRate)} Peak` : "Dry Next 60m";
       narrativeEl.textContent =
-        "Assimilating Züs 1km Doppler reflectivity with HRRR, ECMWF, GFS, and ICON precipitation ensembles across the next 24 hours.";
+        "Assimilating live Doppler radar with multi-model precipitation ensembles across the next 24 hours.";
       chartMode = "precip";
       jumpLabel = "View Precip Chance on 10-Day Timeline ↗";
       stats = [
         { label: "Current Hour PoP", val: `${pop}%`, sub: "Probability of precipitation" },
-        { label: "60m Peak Rate", val: `${maxRate.toFixed(1)} mm/hr`, sub: "Minutely radar nowcast" },
+        { label: "60m Peak Rate", val: formatPrecipRate(maxRate), sub: "Minutely radar nowcast" },
         {
           label: "Today's Total",
           val: formatPrecipAmount(w.daily?.[0]?.precipSumMm ?? 0),
@@ -8610,7 +8635,20 @@ function setupControls() {
     if (hourModal && !hourModal.hasAttribute("hidden")) {
       renderHourDetailModalContent();
     }
-    dopplerRadarMap.renderTelemetryStrip(dopplerRadarMap.telemetry);
+    const tileModal = document.getElementById("tile-detail-modal");
+    if (tileModal && !tileModal.hasAttribute("hidden") && state.activeTileType) {
+      openTileDetailModal(state.activeTileType);
+    }
+    dopplerRadarMap.renderTelemetryStrip(
+      dopplerRadarMap.probedCoords ? dopplerRadarMap.probedTelemetry : dopplerRadarMap.telemetry
+    );
+    if (dopplerRadarMap.probedCoords) {
+      dopplerRadarMap.updateProbeToastText(
+        dopplerRadarMap.probedCoords.lat,
+        dopplerRadarMap.probedCoords.lon,
+        dopplerRadarMap.probedTelemetry
+      );
+    }
     if (dopplerRadarMap.lightningData) {
       dopplerRadarMap.renderLightningStrikes(dopplerRadarMap.lightningData);
     }
