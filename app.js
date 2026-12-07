@@ -9470,6 +9470,59 @@ function initAccountSync() {
     });
   }
 
+  // Delete account button (2-step confirm)
+  const deleteBtn = document.getElementById("account-delete-btn");
+  const deleteFeedback = document.getElementById("account-delete-feedback");
+  let deleteArmed = false;
+  let deleteArmTimer = null;
+  if (deleteBtn) {
+    deleteBtn.addEventListener("click", async () => {
+      const session = getAuthSession();
+      if (!session?.access_token) return;
+      if (!deleteArmed) {
+        deleteArmed = true;
+        deleteBtn.textContent = "Confirm Delete";
+        if (deleteArmTimer) clearTimeout(deleteArmTimer);
+        deleteArmTimer = setTimeout(() => {
+          deleteArmed = false;
+          deleteBtn.textContent = "Delete Account";
+        }, 5000);
+        return;
+      }
+      if (deleteArmTimer) clearTimeout(deleteArmTimer);
+      deleteArmed = false;
+      deleteBtn.disabled = true;
+      deleteBtn.textContent = "Deleting...";
+      if (deleteFeedback) {
+        deleteFeedback.setAttribute("hidden", "");
+      }
+      try {
+        const res = await fetch(`${ZUS_ACCOUNT_API_BASE}/me`, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+        });
+        if (!res.ok) {
+          throw new Error(`Delete failed (${res.status})`);
+        }
+        saveAuthSession(null);
+        localStorage.removeItem("zus_user_tier");
+        updateAccountUI();
+      } catch (err) {
+        if (deleteFeedback) {
+          deleteFeedback.removeAttribute("hidden");
+          deleteFeedback.className = "account-code-feedback error";
+          deleteFeedback.textContent = err?.message || "Unable to delete account right now.";
+        }
+      } finally {
+        deleteBtn.disabled = false;
+        deleteBtn.textContent = "Delete Account";
+      }
+    });
+  }
+
   // Redeem founder code form
   const redeemForm = document.getElementById("account-redeem-form");
   const codeInput = document.getElementById("account-code-input");

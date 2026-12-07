@@ -2,6 +2,14 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.10.0] - 2026-12-07
+
+### Terms of Use, Web Account Deletion, ZüsCast Pro Overview & Updated Privacy Policy
+- **Standalone Terms of Use (`/terms`)**: Published dedicated ZüsCast Terms of Use covering Free and Pro subscription terms, auto-renewal disclosures, cancellation, and account management.
+- **Web Account Deletion**: Added a two-step Account Deletion flow inside the web Account menu so signed-in users can permanently delete their account and synced data directly from the web.
+- **Updated Privacy Policy (`/privacy`)**: Updated privacy disclosures to cover optional cloud sync, crash diagnostics, privacy-first analytics opt-out controls, and Sign in with Apple token revocation.
+- **ZüsCast Pro Overview & App Store Badge**: Added a concise overview of ZüsCast Pro pillars (Home & Lock Screen Widgets + Live Activities, Smart Notifications, Custom Dashboard Layouts) and an `App Store Soon` badge.
+
 ## [v1.9.1] - 2026-12-04
 
 ### Unit-Aware Precipitation Rates & Plain-English Radar Labels (`index.html`, `app.js`)
