@@ -18,7 +18,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="zus-build-version" content="v1.10.1" />
+  <meta name="zus-build-version" content="v1.11.0" />
   <title>ZüsCast — Hyperlocal Weather &amp; Down-to-the-Minute Nowcast</title>
   <meta name="description" content="ZüsCast (zuscast.com) — Hyperlocal, down-to-the-minute weather intelligence with Liquid Glass aesthetics." />
   <meta name="theme-color" content="#1d63b8" id="theme-color-meta" />
@@ -27,14 +27,48 @@
       try {
         var hr = new Date().getHours();
         var defPhase = hr < 6 || hr >= 20 ? "night" : hr < 7 || hr >= 18 ? "twilight" : "day";
-        var defHex = defPhase === "night" ? "#070e20" : defPhase === "twilight" ? "#1b2854" : "#1d63b8";
+        var defStops =
+          defPhase === "night"
+            ? ["#050a18", "#0a142c", "#102042", "#0b1630", "#040812"]
+            : defPhase === "twilight"
+            ? ["#141e4a", "#322962", "#82395d", "#d65e46", "#2b1b38"]
+            : ["#1652a8", "#2270cb", "#3489e0", "#2368b8", "#153f7a"];
         var saved = JSON.parse(localStorage.getItem("zus_sky_theme") || "null");
+        var rawSettings = JSON.parse(localStorage.getItem("zus_settings") || "null");
+        var mode = (rawSettings && rawSettings.appearanceMode) || "solar";
         var sky = (saved && saved.sky) || "sky-clear";
         var phase = (saved && saved.phase) || defPhase;
-        var hex = (saved && saved.hex) || defHex;
+        var stops =
+          saved && Array.isArray(saved.stops) && saved.stops.length === 5
+            ? saved.stops
+            : defStops;
+        var hex = (saved && saved.hex) || stops[0];
+        var appearance =
+          mode === "light"
+            ? "light"
+            : mode === "dark"
+            ? "dark"
+            : mode === "system"
+            ? window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark"
+            : (saved && saved.appearance) || (defPhase === "day" ? "light" : "dark");
         var root = document.documentElement;
         root.classList.remove("sky-clear", "sky-overcast", "sky-rain", "sky-storm", "sky-phase-day", "sky-phase-twilight", "sky-phase-night");
         root.classList.add(sky, "sky-phase-" + phase);
+        root.dataset.appearance = appearance;
+        root.style.setProperty("--sky-stop-0", stops[0]);
+        root.style.setProperty("--sky-stop-1", stops[1]);
+        root.style.setProperty("--sky-stop-2", stops[2]);
+        root.style.setProperty("--sky-stop-3", stops[3]);
+        root.style.setProperty("--sky-stop-4", stops[4]);
+        root.style.setProperty("--sky-bg-top", stops[0]);
+        root.style.setProperty("--sky-bg-mid", stops[2]);
+        root.style.setProperty("--sky-bg-bottom", stops[4]);
+        if (saved && saved.sunX) root.style.setProperty("--sky-sun-x", saved.sunX);
+        if (saved && saved.sunY) root.style.setProperty("--sky-sun-y", saved.sunY);
+        if (saved && saved.glow0) root.style.setProperty("--sky-glow-0", saved.glow0);
+        if (saved && saved.glowMid) root.style.setProperty("--sky-glow-mid", saved.glowMid);
         root.style.backgroundColor = hex;
         var meta = document.getElementById("theme-color-meta");
         if (meta) meta.setAttribute("content", hex);
@@ -64,7 +98,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="./styles.css?v=1.10.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.11.0" />
 </head>
 <body class="is-loading">
   <!-- Ambient Atmospheric Canvas -->
@@ -157,25 +191,9 @@
         <span class="mobile-nav-kicker" id="mobile-nav-kicker">NY • 10007</span>
       </button>
 
-      <!-- Top-Right Controls: Search Box + Recent Cities Underneath -->
+      <!-- Top-Right Controls: Search Box + Account Pill + Spatial Settings Button -->
       <div class="top-nav-right" id="top-nav-right">
         <div class="top-nav-controls-row">
-          <div class="nav-controls">
-            <button
-              type="button"
-              id="mobile-search-toggle-btn"
-              class="liquid-glass-pill mobile-search-toggle-btn"
-              aria-label="Search city or location"
-              aria-expanded="false"
-              aria-controls="search-wrapper"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </button>
-          </div>
-
           <!-- City Search & Instant GPS -->
           <div class="search-wrapper" id="search-wrapper">
             <div class="search-input-group">
@@ -204,9 +222,45 @@
             </div>
             <div id="search-dropdown" class="search-dropdown" role="listbox"></div>
           </div>
+
+          <div class="nav-controls">
+            <button
+              type="button"
+              id="mobile-search-toggle-btn"
+              class="liquid-glass-pill mobile-search-toggle-btn"
+              aria-label="Search city or location"
+              aria-expanded="false"
+              aria-controls="search-wrapper"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="nav-account-btn"
+              class="liquid-glass-pill nav-account-btn"
+              aria-label="Account and Cloud Sync"
+            >
+              <span class="nav-sync-dot" id="nav-sync-dot" aria-hidden="true"></span>
+              <span id="nav-account-label">Sign In</span>
+            </button>
+            <button
+              type="button"
+              id="nav-settings-btn"
+              class="liquid-glass-pill nav-settings-btn"
+              aria-label="Open Settings"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <!-- Recent Cities (Right-Aligned Under Search, Max 3 Excluding Current City) -->
+        <!-- Recent Cities (Hidden Legacy Strip) -->
         <nav class="locations-strip" aria-label="Saved Locations" id="locations-strip"></nav>
       </div>
     </header>
@@ -217,8 +271,22 @@
       <article class="hero-card hero-floating">
         <div class="hero-top-row">
           <div>
-            <div class="location-kicker" id="location-kicker">
-              <span>NY • 10007</span>
+            <div class="location-kicker-row">
+              <div class="location-kicker" id="location-kicker">
+                <span>NY • 10007</span>
+              </div>
+              <button
+                type="button"
+                id="hero-pin-btn"
+                class="hero-pin-btn"
+                aria-label="Pin this city to Saved Cities"
+                aria-pressed="false"
+                title="Pin city to Saved Cities"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+              </button>
             </div>
             <h1 class="hero-city" id="hero-city">New York</h1>
             <div class="hero-submeta hero-coords" id="hero-coords"></div>
@@ -238,7 +306,7 @@
         </div>
 
         <!-- Atmospheric 4-Column Micro Telemetry Strip -->
-        <div class="hero-micro-strip">
+        <div class="hero-micro-strip" id="hero-micro-strip">
           <div class="micro-item liquid-glass interactive-tile" data-tile="wind" role="button" tabindex="0">
             <span class="micro-label" id="micro-wind-label">Wind <span class="micro-header-unit">&middot; MPH</span></span>
             <div class="micro-bottom-row">
@@ -481,16 +549,16 @@
                     type="range"
                     id="radar-frame-slider"
                     class="radar-slider"
-                    min="0"
-                    max="11"
-                    value="5"
+                    min="-45"
+                    max="120"
+                    value="0"
                     step="1"
                     aria-label="Scrub Doppler radar timeline"
                   />
                   <div class="radar-scrubber-ticks" id="radar-scrubber-ticks" aria-hidden="true">
                     <span class="radar-tick radar-tick-start" style="left: 0%">-45m</span>
-                    <span class="radar-tick tick-live" id="radar-tick-live" style="left: 45.5%" title="Jump to LIVE">LIVE</span>
-                    <span class="radar-tick" style="left: 81.8%">+1h</span>
+                    <span class="radar-tick tick-live" id="radar-tick-live" style="left: calc(8px + (100% - 16px) * 0.2727)" title="Jump to LIVE">LIVE</span>
+                    <span class="radar-tick" style="left: calc(8px + (100% - 16px) * 0.6364)">+1h</span>
                     <span class="radar-tick radar-tick-end" style="left: 100%">+2h</span>
                   </div>
                 </div>
@@ -513,12 +581,20 @@
       </div>
     </section>
 
-    <!-- Full-Width Dynamic 6-Tile Atmospheric Telemetry Bento Grid -->
-    <section class="details-grid" aria-label="Atmospheric Telemetry">
+    <!-- Full-Width Dynamic Atmospheric Telemetry Bento Grid -->
+    <section class="details-grid" id="details-grid" aria-label="Atmospheric Telemetry">
       <article class="detail-card liquid-glass interactive-tile" data-tile="aqi" role="button" tabindex="0">
         <div class="detail-card-top">
-          <span class="detail-title">Air Quality</span>
-          <span class="detail-status-pill pill-emerald" id="detail-aqi-badge">Good</span>
+          <span class="detail-card-title-group">
+            <span class="detail-card-icon" style="color: #34d399;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+            </span>
+            <span class="detail-title">Air Quality</span>
+          </span>
+          <span class="detail-card-right">
+            <span class="detail-status-pill pill-emerald" id="detail-aqi-badge">Good</span>
+            <svg class="detail-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </div>
         <div class="detail-card-mid">
           <div class="detail-value" id="detail-aqi">--</div>
@@ -531,8 +607,16 @@
 
       <article class="detail-card liquid-glass interactive-tile" data-tile="uv" role="button" tabindex="0">
         <div class="detail-card-top">
-          <span class="detail-title">UV Index</span>
-          <span class="detail-status-pill pill-amber" id="detail-uv-badge">Low</span>
+          <span class="detail-card-title-group">
+            <span class="detail-card-icon" style="color: #fbbf24;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </span>
+            <span class="detail-title">UV Index</span>
+          </span>
+          <span class="detail-card-right">
+            <span class="detail-status-pill pill-amber" id="detail-uv-badge">Low</span>
+            <svg class="detail-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </div>
         <div class="detail-card-mid">
           <div class="detail-value" id="detail-uv">--</div>
@@ -545,8 +629,16 @@
 
       <article class="detail-card liquid-glass interactive-tile" data-tile="wind" role="button" tabindex="0">
         <div class="detail-card-top">
-          <span class="detail-title">Wind</span>
-          <span class="detail-status-pill pill-sky" id="detail-wind-badge">--</span>
+          <span class="detail-card-title-group">
+            <span class="detail-card-icon" style="color: #58c7ff;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg>
+            </span>
+            <span class="detail-title">Wind</span>
+          </span>
+          <span class="detail-card-right">
+            <span class="detail-status-pill pill-sky" id="detail-wind-badge">--</span>
+            <svg class="detail-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </div>
         <div class="detail-card-mid">
           <div class="detail-value" id="detail-wind">--</div>
@@ -559,8 +651,16 @@
 
       <article class="detail-card liquid-glass interactive-tile" data-tile="humidity" role="button" tabindex="0">
         <div class="detail-card-top">
-          <span class="detail-title">Humidity</span>
-          <span class="detail-status-pill pill-cyan" id="detail-humidity-badge">Dew --°</span>
+          <span class="detail-card-title-group">
+            <span class="detail-card-icon" style="color: #38bdf8;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>
+            </span>
+            <span class="detail-title">Humidity</span>
+          </span>
+          <span class="detail-card-right">
+            <span class="detail-status-pill pill-cyan" id="detail-humidity-badge">Dew --°</span>
+            <svg class="detail-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </div>
         <div class="detail-card-mid">
           <div class="detail-value" id="detail-humidity">--%</div>
@@ -573,8 +673,16 @@
 
       <article class="detail-card liquid-glass interactive-tile" data-tile="visibility" role="button" tabindex="0">
         <div class="detail-card-top">
-          <span class="detail-title">Visibility</span>
-          <span class="detail-status-pill pill-violet" id="detail-visibility-badge">Clear</span>
+          <span class="detail-card-title-group">
+            <span class="detail-card-icon" style="color: #818cf8;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <span class="detail-title">Visibility</span>
+          </span>
+          <span class="detail-card-right">
+            <span class="detail-status-pill pill-violet" id="detail-visibility-badge">Clear</span>
+            <svg class="detail-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </div>
         <div class="detail-card-mid">
           <div class="detail-value" id="detail-visibility">--</div>
@@ -587,8 +695,16 @@
 
       <article class="detail-card liquid-glass interactive-tile" data-tile="solar" role="button" tabindex="0">
         <div class="detail-card-top">
-          <span class="detail-title">Sunrise</span>
-          <span class="detail-status-pill pill-orange" id="detail-solar-badge">Set --:--</span>
+          <span class="detail-card-title-group">
+            <span class="detail-card-icon" id="detail-solar-icon" style="color: #fbbf24;" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
+            </span>
+            <span class="detail-title" id="detail-solar-title">Sunrise</span>
+          </span>
+          <span class="detail-card-right">
+            <span class="detail-status-pill pill-orange" id="detail-solar-badge">Set --:--</span>
+            <svg class="detail-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </span>
         </div>
         <div class="detail-card-mid">
           <div class="detail-value" id="detail-sunrise">--:--</div>
@@ -600,15 +716,22 @@
       </article>
     </section>
 
-    <!-- Multi-Model Ensemble Agreement Strip (Minimized by Default — Click to Open Models Breakdown Window) -->
-    <section class="ensemble-card liquid-glass interactive-tile" data-tile="ensemble" role="button" tabindex="0" aria-label="Forecast Models — Click to view model breakdown">
+    <!-- Forecast Confidence Agreement Strip (Minimized by Default — Click to Open Breakdown Sheet) -->
+    <section class="ensemble-card liquid-glass interactive-tile" data-tile="ensemble" role="button" tabindex="0" aria-label="Forecast Confidence — Click to view model breakdown">
       <div class="section-header ensemble-section-header">
-        <span class="section-kicker">🔬 Forecast Models</span>
+        <span class="section-kicker">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
+            <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
+            <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
+          </svg>
+          Forecast Confidence
+        </span>
         <div class="ensemble-header-actions">
           <span class="section-kicker ensemble-spread-kicker" id="ensemble-spread-label">Spread: --</span>
           <div class="confidence-pill" id="confidence-pill">
             <span class="confidence-dot"></span>
-            <span id="confidence-badge-text">98% Model Agreement</span>
+            <span id="confidence-badge-text">98% Agreement</span>
             <svg class="confidence-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 5l7 7-7 7" />
             </svg>
@@ -656,14 +779,14 @@
       <div class="footer-right-controls">
         <a href="https://zuscast.com/privacy" class="footer-legal-link">Privacy</a>
         <a href="https://zuscast.com/terms" class="footer-legal-link">Terms</a>
-        <span class="footer-version-badge" id="footer-version-badge">v1.10.1</span>
+        <span class="footer-version-badge" id="footer-version-badge">v1.11.0</span>
         <span class="footer-store-badge" title="Launching soon on the iOS App Store">App Store Soon</span>
         <div id="last-updated">Live Telemetry</div>
         <button type="button" id="unit-toggle-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Toggle Imperial / Metric units">
           °F, mph
         </button>
         <button type="button" id="account-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Account and cloud sync">
-          ⚡ Account
+          Account
         </button>
       </div>
     </footer>
@@ -717,7 +840,7 @@
 
         <div class="tile-modal-header hour-modal-header">
           <div>
-            <div class="section-kicker" id="hour-modal-kicker">⏱️ HOURLY TELEMETRY BREAKDOWN</div>
+            <div class="section-kicker" id="hour-modal-kicker">HOURLY TELEMETRY BREAKDOWN</div>
             <h2 class="tile-modal-title" id="hour-modal-title">3:00 AM Forecast</h2>
           </div>
           <button type="button" class="tile-modal-close" id="hour-modal-close" aria-label="Close hourly detail sheet">&times;</button>
@@ -841,7 +964,7 @@
 
         <div class="tile-modal-header">
           <div>
-            <div class="section-kicker" id="alert-modal-kicker">⚠️ OFFICIAL WEATHER ALERT</div>
+            <div class="section-kicker" id="alert-modal-kicker">OFFICIAL WEATHER ALERT</div>
             <h2 class="tile-modal-title" id="alert-modal-title">Weather Advisory</h2>
           </div>
           <button type="button" class="tile-modal-close" id="alert-modal-close" aria-label="Close weather alert sheet">&times;</button>
@@ -870,7 +993,7 @@
 
         <div class="tile-modal-header account-modal-header">
           <div>
-            <div class="section-kicker" id="account-modal-kicker">⚡ PRIVACY-FIRST CLOUD SYNC</div>
+            <div class="section-kicker" id="account-modal-kicker">PRIVACY-FIRST CLOUD SYNC</div>
             <h2 class="tile-modal-title" id="account-modal-title">Account &amp; Sync</h2>
           </div>
           <button type="button" class="tile-modal-close" id="account-modal-close" aria-label="Close account sheet">&times;</button>
@@ -879,15 +1002,20 @@
         <!-- Signed Out View -->
         <div class="account-view" id="account-signed-out-view">
           <div class="account-hero-card">
-            <div class="account-hero-icon">⚡</div>
+            <div class="account-hero-icon" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#58c7ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
             <h3 class="account-hero-title">Sync Across Devices</h3>
             <p class="account-hero-desc">
               Optionally sync your measurement units, display preferences, and saved city pins across iPhone, Android, and Web with zero advertising tracking.
             </p>
             <div class="account-privacy-badge-row">
-              <span class="account-feature-badge">✓ Zero live GPS in cloud</span>
-              <span class="account-feature-badge">✓ Pins rounded to ~1 km</span>
-              <span class="account-feature-badge">✓ 1-tap delete</span>
+              <span class="account-feature-badge">Zero live GPS in cloud</span>
+              <span class="account-feature-badge">Pins rounded to ~1 km</span>
+              <span class="account-feature-badge">1-tap delete</span>
             </div>
           </div>
 
@@ -990,6 +1118,70 @@
         </div>
       </div>
     </div>
+
+    <!-- Spatial Settings Modal (Brand Parity with ZüsCast iOS Settings) -->
+    <div class="tile-modal-backdrop" id="settings-modal" hidden aria-modal="true" role="dialog" aria-labelledby="settings-modal-title">
+      <div class="tile-modal-sheet settings-modal-sheet liquid-glass" id="settings-modal-sheet" role="document">
+        <!-- Spatial Doppler Radar Rings & Isobaric Contour Backdrop -->
+        <svg class="settings-spatial-bg" viewBox="0 0 640 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="sb-radar-glow" cx="84%" cy="18%" r="48%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16"/>
+              <stop offset="60%" stop-color="#818cf8" stop-opacity="0.06"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="640" height="520" fill="url(#sb-radar-glow)"/>
+          <circle cx="540" cy="96" r="56" fill="none" stroke="#58c7ff" stroke-opacity="0.12" stroke-width="1"/>
+          <circle cx="540" cy="96" r="108" fill="none" stroke="#58c7ff" stroke-opacity="0.09" stroke-width="1"/>
+          <circle cx="540" cy="96" r="168" fill="none" stroke="#58c7ff" stroke-opacity="0.07" stroke-width="1"/>
+          <circle cx="540" cy="96" r="236" fill="none" stroke="#58c7ff" stroke-opacity="0.05" stroke-width="1"/>
+          <path d="M-20 430 Q 170 360, 320 420 T 680 350" fill="none" stroke="#94a3b8" stroke-opacity="0.1" stroke-width="1" stroke-dasharray="5 5"/>
+          <path d="M-20 480 Q 190 400, 350 455 T 680 390" fill="none" stroke="#94a3b8" stroke-opacity="0.08" stroke-width="1"/>
+        </svg>
+
+        <div class="sheet-grabber-bar" id="settings-sheet-grabber-bar" aria-hidden="true">
+          <span class="sheet-grabber-pill"></span>
+        </div>
+
+        <div class="tile-modal-header settings-modal-header">
+          <div class="settings-header-left">
+            <button type="button" class="settings-back-btn" id="settings-back-btn" hidden aria-label="Back to Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+              <span>Settings</span>
+            </button>
+            <div>
+              <div class="section-kicker" id="settings-modal-kicker">PREFERENCES &amp; CLOUD SYNC</div>
+              <h2 class="tile-modal-title" id="settings-modal-title">Settings</h2>
+            </div>
+          </div>
+          <button type="button" class="tile-modal-close" id="settings-modal-close" aria-label="Close Settings">&times;</button>
+        </div>
+
+        <div class="settings-modal-body" id="settings-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Cloud Backup Sync Conflict Resolution Modal -->
+    <div class="tile-modal-backdrop" id="sync-conflict-modal" hidden aria-modal="true" role="dialog" aria-labelledby="sync-conflict-title">
+      <div class="tile-modal-sheet sync-conflict-sheet liquid-glass" id="sync-conflict-sheet" role="document">
+        <div class="tile-modal-header">
+          <div>
+            <div class="section-kicker" style="color: #58c7ff;">CLOUD BACKUP DETECTED</div>
+            <h2 class="tile-modal-title" id="sync-conflict-title">Found Your Saved ZüsCast Backup</h2>
+          </div>
+          <button type="button" class="tile-modal-close" id="sync-conflict-close" aria-label="Close">&times;</button>
+        </div>
+        <p class="tile-modal-narrative" id="sync-conflict-desc">
+          Your signed-in account already has saved preferences and pinned cities in the cloud. Choose whether to merge them with this browser or use your cloud backup directly.
+        </p>
+        <div class="sync-conflict-cards" id="sync-conflict-cards"></div>
+        <div class="tile-modal-footer sync-conflict-footer">
+          <button type="button" class="tile-modal-secondary-btn" id="sync-conflict-replace-btn">Use Cloud Backup</button>
+          <button type="button" class="tile-modal-jump-btn" id="sync-conflict-merge-btn">Merge Both</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script
@@ -998,6 +1190,6 @@
     crossorigin=""
     defer
   ></script>
-  <script src="./app.js?v=1.10.1" defer></script>
+  <script src="./app.js?v=1.11.0" defer></script>
 </body>
 </html>

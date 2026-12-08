@@ -9,21 +9,26 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <style>
     :root {
-      --bg-deep: #070e20;
-      --bg-card: rgba(17, 27, 51, 0.78);
-      --border-glass: rgba(255, 255, 255, 0.14);
+      --bg-deep: #050a18;
+      --bg-card: rgba(11, 24, 52, 0.74);
+      --border-glass: rgba(255, 255, 255, 0.16);
+      --glass-specular: inset 0 1px 0.5px rgba(255, 255, 255, 0.34), inset 1px 0 0.5px rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 18px 42px -12px rgba(2, 6, 20, 0.56);
       --text-primary: #f8fafc;
-      --text-secondary: #cbd5e1;
-      --text-muted: #94a3b8;
-      --gold: #ffd700;
-      --cyan: #38bdf8;
+      --text-secondary: rgba(226, 232, 240, 0.85);
+      --text-muted: rgba(148, 163, 184, 0.72);
+      --gold: #fbbf24;
+      --cyan: #58c7ff;
       --emerald: #34d399;
-      --violet: #a78bfa;
+      --violet: #818cf8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
-      background: radial-gradient(circle at 20% 0%, #13254c 0%, #070e20 60%, #040814 100%);
+      background-color: #050a18;
+      background-image:
+        radial-gradient(ellipse 68% 44% at 24% 8%, rgba(59, 89, 152, 0.28) 0%, rgba(59, 89, 152, 0.08) 48%, transparent 100%),
+        linear-gradient(180deg, #050a18 0%, #0a142c 24%, #102042 52%, #0b1630 80%, #040812 100%);
       color: var(--text-primary);
       line-height: 1.65;
       min-height: 100vh;
@@ -51,9 +56,11 @@
       font-size: 1.35rem;
       letter-spacing: -0.02em;
     }
-    .brand-bolt {
-      color: var(--gold);
-      font-size: 1.4rem;
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      filter: drop-shadow(0 4px 12px rgba(88, 199, 255, 0.35));
     }
     .nav-links {
       display: flex;
@@ -70,14 +77,14 @@
       color: var(--cyan);
     }
     .hero-card {
-      background: var(--bg-card);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 52%, rgba(255, 255, 255, 0.085) 100%), var(--bg-card);
+      backdrop-filter: blur(42px) saturate(195%);
+      -webkit-backdrop-filter: blur(42px) saturate(195%);
       border: 1px solid var(--border-glass);
       border-radius: 24px;
       padding: 32px;
       margin-bottom: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--glass-specular), var(--glass-shadow);
     }
     .eyebrow {
       display: inline-block;
@@ -112,12 +119,13 @@
       gap: 18px;
     }
     .clause-card {
-      background: var(--bg-card);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.045) 52%, rgba(255, 255, 255, 0.08) 100%), var(--bg-card);
+      backdrop-filter: blur(36px) saturate(185%);
+      -webkit-backdrop-filter: blur(36px) saturate(185%);
       border: 1px solid var(--border-glass);
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 24px 28px;
+      box-shadow: var(--glass-specular), var(--glass-shadow);
     }
     .clause-header {
       display: flex;
@@ -168,7 +176,19 @@
 <body>
   <div class="container">
     <nav class="top-nav">
-      <a href="https://zuscast.com" class="brand"><span class="brand-bolt">⚡</span> ZüsCast</a>
+      <a href="https://zuscast.com" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="p-drop" x1="18" y1="10" x2="46" y2="55" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F8FAFC" stop-opacity="0.45"/><stop offset="50%" stop-color="#CBD5E1" stop-opacity="0.24"/><stop offset="100%" stop-color="#94A3B8" stop-opacity="0.38"/></linearGradient>
+              <linearGradient id="p-bolt" x1="39" y1="13" x2="25" y2="51" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="65%" stop-color="#FEF9C3"/><stop offset="100%" stop-color="#FDE047"/></linearGradient>
+            </defs>
+            <path d="M32 9.5C32 9.5 16 27.2 16 38.8C16 47.6366 23.1634 54.8 32 54.8C40.8366 54.8 48 47.6366 48 38.8C48 27.2 32 9.5 32 9.5Z" fill="url(#p-drop)" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.3"/>
+            <path d="M28.6 14.5C28.3 13.8 27.4 14.2 27.6 14.9L31.5 29.2H24.6C23.9 29.2 23.5 30 23.9 30.6L35.4 50C35.8 50.6 36.7 50.2 36.5 49.5L32.5 34.8H39.4C40.1 34.8 40.5 34 40.1 33.4L28.6 14.5Z" fill="url(#p-bolt)"/>
+          </svg>
+        </span>
+        ZüsCast
+      </a>
       <div class="nav-links">
         <a href="https://zuscast.com">Live Weather</a>
         <a href="https://zuscast.com/support">Support</a>
