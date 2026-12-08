@@ -2,6 +2,11 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.10.1] - 2026-12-07
+
+### Contact & Support Email Update (`privacy`, `support`, `terms`)
+- **Updated Contact Email**: Updated all support, privacy, and terms contact links and addresses to `dev@njorda.net`.
+
 ## [v1.10.0] - 2026-12-07
 
 ### Terms of Use, Web Account Deletion, ZüsCast Pro Overview & Updated Privacy Policy
