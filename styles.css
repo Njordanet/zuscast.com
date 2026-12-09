@@ -2653,14 +2653,14 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   width: 100%;
   height: 19px;
   pointer-events: none;
-  margin-bottom: 1px;
+  margin-bottom: 4px;
 }
 
 .radar-time-bubble {
   position: absolute;
   top: 0;
   left: 0;
-  width: 58px;
+  width: 60px;
   height: 17px;
   border-radius: 8.5px;
   background: rgba(15, 23, 42, 0.78);
@@ -2670,6 +2670,7 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.18s var(--spring-bounce), border-color 0.14s ease;
 }
 
 .radar-time-bubble.future {
@@ -2705,6 +2706,72 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
 .radar-time-bubble.future .radar-time-bubble-caret {
   border-right-color: rgba(251, 191, 36, 0.72);
   border-bottom-color: rgba(251, 191, 36, 0.72);
+}
+
+.radar-controls-bar.is-scrubbing .radar-time-bubble {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.88);
+}
+
+.radar-scrub-loupe {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 122px;
+  height: 42px;
+  border-radius: 21px;
+  z-index: 440;
+  pointer-events: none;
+  background: rgba(10, 18, 36, 0.94);
+  border: 1.25px solid rgba(56, 189, 248, 0.85);
+  box-shadow: 0 8px 20px rgba(2, 6, 18, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  opacity: 0;
+  transform: translateY(14px) scale(0.74);
+  transition: opacity 0.16s ease, transform 0.2s var(--spring-bounce), border-color 0.14s ease;
+}
+
+.radar-scrub-loupe.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.radar-scrub-loupe.future {
+  border-color: rgba(251, 191, 36, 0.92);
+}
+
+.radar-scrub-loupe-text {
+  font-size: 1.22rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+  color: #ffffff;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.radar-scrub-loupe.future .radar-scrub-loupe-text {
+  color: #fef08a;
+}
+
+.radar-scrub-loupe-caret {
+  position: absolute;
+  bottom: -5.5px;
+  left: 54.75px;
+  width: 10px;
+  height: 10px;
+  background: rgba(10, 18, 36, 0.96);
+  border-right: 1.25px solid rgba(56, 189, 248, 0.85);
+  border-bottom: 1.25px solid rgba(56, 189, 248, 0.85);
+  transform: rotate(45deg);
+}
+
+.radar-scrub-loupe.future .radar-scrub-loupe-caret {
+  border-right-color: rgba(251, 191, 36, 0.92);
+  border-bottom-color: rgba(251, 191, 36, 0.92);
 }
 
 .radar-slider {
@@ -2763,6 +2830,10 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   transform: scale(1.24);
 }
 
+.radar-controls-bar.is-scrubbing .radar-slider::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
 .radar-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
@@ -2779,6 +2850,10 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
 .radar-slider.is-future::-moz-range-thumb {
   border-color: #fbbf24;
   background: #fef3c7;
+}
+
+.radar-controls-bar.is-scrubbing .radar-slider::-moz-range-thumb {
+  transform: scale(1.22);
 }
 
 .radar-scrubber-ticks {

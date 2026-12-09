@@ -18,7 +18,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="zus-build-version" content="v1.11.0" />
+  <meta name="zus-build-version" content="v1.11.1" />
   <title>ZüsCast — Hyperlocal Weather &amp; Down-to-the-Minute Nowcast</title>
   <meta name="description" content="ZüsCast (zuscast.com) — Hyperlocal, down-to-the-minute weather intelligence with Liquid Glass aesthetics." />
   <meta name="theme-color" content="#1d63b8" id="theme-color-meta" />
@@ -2754,14 +2754,14 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   width: 100%;
   height: 19px;
   pointer-events: none;
-  margin-bottom: 1px;
+  margin-bottom: 4px;
 }
 
 .radar-time-bubble {
   position: absolute;
   top: 0;
   left: 0;
-  width: 58px;
+  width: 60px;
   height: 17px;
   border-radius: 8.5px;
   background: rgba(15, 23, 42, 0.78);
@@ -2771,6 +2771,7 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.18s var(--spring-bounce), border-color 0.14s ease;
 }
 
 .radar-time-bubble.future {
@@ -2806,6 +2807,72 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
 .radar-time-bubble.future .radar-time-bubble-caret {
   border-right-color: rgba(251, 191, 36, 0.72);
   border-bottom-color: rgba(251, 191, 36, 0.72);
+}
+
+.radar-controls-bar.is-scrubbing .radar-time-bubble {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.88);
+}
+
+.radar-scrub-loupe {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 122px;
+  height: 42px;
+  border-radius: 21px;
+  z-index: 440;
+  pointer-events: none;
+  background: rgba(10, 18, 36, 0.94);
+  border: 1.25px solid rgba(56, 189, 248, 0.85);
+  box-shadow: 0 8px 20px rgba(2, 6, 18, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  opacity: 0;
+  transform: translateY(14px) scale(0.74);
+  transition: opacity 0.16s ease, transform 0.2s var(--spring-bounce), border-color 0.14s ease;
+}
+
+.radar-scrub-loupe.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.radar-scrub-loupe.future {
+  border-color: rgba(251, 191, 36, 0.92);
+}
+
+.radar-scrub-loupe-text {
+  font-size: 1.22rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+  color: #ffffff;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.radar-scrub-loupe.future .radar-scrub-loupe-text {
+  color: #fef08a;
+}
+
+.radar-scrub-loupe-caret {
+  position: absolute;
+  bottom: -5.5px;
+  left: 54.75px;
+  width: 10px;
+  height: 10px;
+  background: rgba(10, 18, 36, 0.96);
+  border-right: 1.25px solid rgba(56, 189, 248, 0.85);
+  border-bottom: 1.25px solid rgba(56, 189, 248, 0.85);
+  transform: rotate(45deg);
+}
+
+.radar-scrub-loupe.future .radar-scrub-loupe-caret {
+  border-right-color: rgba(251, 191, 36, 0.92);
+  border-bottom-color: rgba(251, 191, 36, 0.92);
 }
 
 .radar-slider {
@@ -2864,6 +2931,10 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   transform: scale(1.24);
 }
 
+.radar-controls-bar.is-scrubbing .radar-slider::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
 .radar-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
@@ -2880,6 +2951,10 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
 .radar-slider.is-future::-moz-range-thumb {
   border-color: #fbbf24;
   background: #fef3c7;
+}
+
+.radar-controls-bar.is-scrubbing .radar-slider::-moz-range-thumb {
+  transform: scale(1.22);
 }
 
 .radar-scrubber-ticks {
@@ -7527,6 +7602,10 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
                   <span class="radar-horizon-opt active" data-horizon="2">2h</span>
                   <span class="radar-horizon-opt" data-horizon="10">10h</span>
                 </button>
+                <div class="radar-scrub-loupe" id="radar-scrub-loupe" aria-hidden="true">
+                  <span class="radar-scrub-loupe-text" id="radar-scrub-loupe-text">--:--</span>
+                  <span class="radar-scrub-loupe-caret" id="radar-scrub-loupe-caret"></span>
+                </div>
               </div>
             </div>
           </div>
@@ -7732,7 +7811,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
       <div class="footer-right-controls">
         <a href="https://zuscast.com/privacy" class="footer-legal-link">Privacy</a>
         <a href="https://zuscast.com/terms" class="footer-legal-link">Terms</a>
-        <span class="footer-version-badge" id="footer-version-badge">v1.11.0</span>
+        <span class="footer-version-badge" id="footer-version-badge">v1.11.1</span>
         <span class="footer-store-badge" title="Launching soon on the iOS App Store">App Store Soon</span>
         <div id="last-updated">Live Telemetry</div>
         <button type="button" id="unit-toggle-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Toggle Imperial / Metric units">
@@ -9582,6 +9661,16 @@ function weatherCacheKey(lat, lon) {
   return `${rLat},${rLon}`;
 }
 
+function formatCacheGridCoord(coord) {
+  const rounded = Math.round(Number(coord) * 100) / 100;
+  return (rounded === 0 ? 0 : rounded).toFixed(2);
+}
+
+function formatRegionalPackCoord(coord) {
+  const snapped = Math.round(Number(coord) * 4) / 4;
+  return (snapped === 0 ? 0 : snapped).toFixed(2);
+}
+
 async function fetchJsonWithTimeout(url, timeoutMs = 4500, externalSignal = null) {
   if (externalSignal?.aborted) return null;
   const ctrl = new AbortController();
@@ -9641,6 +9730,10 @@ const dopplerRadarMap = {
   modalHorizonHours: 2,
   currentIndex: 0,
   isPlaying: false,
+  isScrubbing: false,
+  _scrubberRafPending: false,
+  _scrubberRetryCount: 0,
+  _scrubberResizeObs: null,
   playTimer: null,
   telemetry: null,
   cacheStats: null,
@@ -9964,11 +10057,36 @@ const dopplerRadarMap = {
       });
     }
     if (slider) {
+      const startScrub = () => {
+        this.setScrubbing(true);
+      };
+      const endScrub = () => {
+        if (this.isScrubbing) this.setScrubbing(false);
+      };
+      ["pointerdown", "mousedown", "touchstart"].forEach((evt) => {
+        slider.addEventListener(evt, startScrub, { passive: true });
+      });
+      ["pointerup", "pointercancel", "mouseup", "touchend", "touchcancel", "blur"].forEach((evt) => {
+        slider.addEventListener(evt, endScrub, { passive: true });
+      });
+      ["pointerup", "pointercancel", "mouseup", "touchend", "touchcancel"].forEach((evt) => {
+        window.addEventListener(evt, endScrub, { passive: true });
+      });
       slider.addEventListener("input", (e) => {
         e.stopPropagation();
         this.stopPlay();
         this.setFrameIndex(this.findNearestFrameIndexForOffset(Number(e.target.value)));
       });
+    }
+    if (typeof ResizeObserver !== "undefined" && (slider || controlsBar)) {
+      if (this._scrubberResizeObs) {
+        this._scrubberResizeObs.disconnect();
+      }
+      this._scrubberResizeObs = new ResizeObserver(() => {
+        this.updateScrubberBubble();
+      });
+      if (slider) this._scrubberResizeObs.observe(slider);
+      if (controlsBar) this._scrubberResizeObs.observe(controlsBar);
     }
     const ticksWrap = document.getElementById("radar-scrubber-ticks");
     if (ticksWrap) {
@@ -10717,6 +10835,7 @@ const dopplerRadarMap = {
     if (!modal || modal.hasAttribute("hidden")) return;
 
     this.isModalOpen = false;
+    this.setScrubbing(false);
     this.clearProbe();
     this.setMapInteractive(false);
 
@@ -11470,11 +11589,11 @@ const dopplerRadarMap = {
     if (inConus) {
       try {
         const [data, packData] = await Promise.all([
-          fetchZusApiJson(`/radar/manifest?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
+          fetchZusApiJson(`/radar/manifest?lat=${formatCacheGridCoord(lat)}&lon=${formatCacheGridCoord(lon)}`, {
             timeoutMs: 7500,
             signal: externalSignal,
           }),
-          fetchZusApiJson(`/radar/regional_pack?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
+          fetchZusApiJson(`/radar/regional_pack?lat=${formatRegionalPackCoord(lat)}&lon=${formatRegionalPackCoord(lon)}`, {
             timeoutMs: 7500,
             signal: externalSignal,
           }),
@@ -11693,22 +11812,73 @@ const dopplerRadarMap = {
     return bestIdx;
   },
 
-  updateScrubberBubble() {
+  setScrubbing(active) {
+    const next = Boolean(active);
+    this.isScrubbing = next;
+    const controlsBar = document.getElementById("radar-controls-bar");
+    const loupe = document.getElementById("radar-scrub-loupe");
+    if (controlsBar) {
+      controlsBar.classList.toggle("is-scrubbing", next);
+    }
+    if (loupe) {
+      loupe.classList.toggle("is-visible", next);
+    }
+    if (next) {
+      this.updateScrubberBubble();
+    }
+  },
+
+  updateScrubberBubble(isRetry = false) {
     const slider = document.getElementById("radar-frame-slider");
     const bubble = document.getElementById("radar-time-bubble");
     const caret = document.getElementById("radar-time-bubble-caret");
     if (!slider || !bubble || !this.frames.length) return;
-    const trackW = slider.clientWidth || 180;
+    if (!isRetry) {
+      this._scrubberRetryCount = 0;
+    }
+    const trackW = slider.clientWidth || slider.getBoundingClientRect().width || 0;
+    if (trackW <= 0) {
+      if (!this._scrubberRafPending && (this._scrubberRetryCount || 0) < 6) {
+        this._scrubberRafPending = true;
+        this._scrubberRetryCount = (this._scrubberRetryCount || 0) + 1;
+        requestAnimationFrame(() => {
+          this._scrubberRafPending = false;
+          this.updateScrubberBubble(true);
+        });
+      }
+      return;
+    }
+    this._scrubberRetryCount = 0;
+
     const curFrame = this.frames[Math.max(0, Math.min(this.frames.length - 1, Math.round(Number(this.currentIndex) || 0)))];
     const ratio = this.offsetToTimeRatio(curFrame ? curFrame.offsetMinutes : 0);
     const thumbR = 8;
     const dotX = thumbR + ratio * Math.max(0, trackW - thumbR * 2);
-    const bubbleW = bubble.offsetWidth || 58;
+    const bubbleW = bubble.offsetWidth || 60;
     const leftPx = Math.max(0, Math.min(Math.max(0, trackW - bubbleW), dotX - bubbleW / 2));
     const caretPx = Math.max(8, Math.min(bubbleW - 8, dotX - leftPx));
     bubble.style.left = `${leftPx.toFixed(1)}px`;
     if (caret) {
-      caret.style.left = `${(caretPx - 3).toFixed(1)}px`;
+      caret.style.left = `${(caretPx - 3 - 1).toFixed(1)}px`;
+    }
+
+    const controlsBar = document.getElementById("radar-controls-bar");
+    const loupe = document.getElementById("radar-scrub-loupe");
+    const loupeCaret = document.getElementById("radar-scrub-loupe-caret");
+    if (loupe && controlsBar) {
+      const barRect = controlsBar.getBoundingClientRect();
+      const sliderRect = slider.getBoundingClientRect();
+      const barClientLeft = controlsBar.clientLeft || 0;
+      const barW = controlsBar.clientWidth || barRect.width || trackW;
+      const trackOffsetX = Math.max(0, sliderRect.left - barRect.left - barClientLeft);
+      const dotInBarX = trackOffsetX + dotX;
+      const loupeW = loupe.offsetWidth || 122;
+      const loupeLeftPx = Math.max(4, Math.min(Math.max(4, barW - loupeW - 4), dotInBarX - loupeW / 2));
+      const loupeCaretCenter = Math.max(18, Math.min(loupeW - 18, dotInBarX - loupeLeftPx));
+      loupe.style.left = `${loupeLeftPx.toFixed(1)}px`;
+      if (loupeCaret) {
+        loupeCaret.style.left = `${(loupeCaretCenter - 5 - 1.25).toFixed(1)}px`;
+      }
     }
   },
 
@@ -12076,6 +12246,8 @@ const dopplerRadarMap = {
     const pillEl = document.getElementById("radar-frame-label");
     const bubbleEl = document.getElementById("radar-time-bubble");
     const bubbleTextEl = document.getElementById("radar-time-bubble-text");
+    const loupeEl = document.getElementById("radar-scrub-loupe");
+    const loupeTextEl = document.getElementById("radar-scrub-loupe-text");
     if (pillEl) {
       pillEl.textContent = isFutureFrame
         ? `${frameLabel} NOWCAST (${frameClock})`
@@ -12089,6 +12261,12 @@ const dopplerRadarMap = {
     }
     if (bubbleEl) {
       bubbleEl.classList.toggle("future", isFutureFrame);
+    }
+    if (loupeTextEl) {
+      loupeTextEl.textContent = frameClock;
+    }
+    if (loupeEl) {
+      loupeEl.classList.toggle("future", isFutureFrame);
     }
     this.updateScrubberBubble();
 
@@ -12432,13 +12610,13 @@ async function loadWeatherForCurrentLocation() {
 
   const inConus = dopplerRadarMap.isConusLocation(latitude, longitude);
   const dopplerPromise = dopplerRadarMap.syncForLocation(latitude, longitude, ac.signal);
-  const zusQuery = `/weather?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(
-    4
+  const zusQuery = `/weather?lat=${formatCacheGridCoord(latitude)}&lon=${formatCacheGridCoord(
+    longitude
   )}&city=${encodeURIComponent(name)}`;
 
   let lightningPromise = inConus
     ? fetchZusApiJson(
-        `/lightning?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}&radius_km=120`,
+        `/lightning?lat=${formatCacheGridCoord(latitude)}&lon=${formatCacheGridCoord(longitude)}&radius_km=120`,
         { timeoutMs: 4200, signal: ac.signal }
       )
     : Promise.resolve(null);
@@ -12474,7 +12652,7 @@ async function loadWeatherForCurrentLocation() {
           zusWeather.current?.nearestLightningKm !== undefined;
       if (!inConus && hasStormRisk) {
         lightningPromise = fetchZusApiJson(
-          `/lightning?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}&radius_km=120`,
+          `/lightning?lat=${formatCacheGridCoord(latitude)}&lon=${formatCacheGridCoord(longitude)}&radius_km=120`,
           { timeoutMs: 4000, signal: ac.signal }
         );
       }
@@ -19651,7 +19829,7 @@ async function fetchBatchWeatherForCities(cities) {
       subset.map(async (c) => {
         const key = cityIdForLoc(c);
         const raw = await fetchZusApiJson(
-          `/weather?lat=${Number(c.latitude).toFixed(4)}&lon=${Number(c.longitude).toFixed(4)}&units=metric`,
+          `/weather?lat=${formatCacheGridCoord(c.latitude)}&lon=${formatCacheGridCoord(c.longitude)}&units=metric`,
           { timeoutMs: 3500 }
         );
         const cur = raw?.current || raw;

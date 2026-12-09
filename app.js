@@ -1435,6 +1435,16 @@ function weatherCacheKey(lat, lon) {
   return `${rLat},${rLon}`;
 }
 
+function formatCacheGridCoord(coord) {
+  const rounded = Math.round(Number(coord) * 100) / 100;
+  return (rounded === 0 ? 0 : rounded).toFixed(2);
+}
+
+function formatRegionalPackCoord(coord) {
+  const snapped = Math.round(Number(coord) * 4) / 4;
+  return (snapped === 0 ? 0 : snapped).toFixed(2);
+}
+
 async function fetchJsonWithTimeout(url, timeoutMs = 4500, externalSignal = null) {
   if (externalSignal?.aborted) return null;
   const ctrl = new AbortController();
@@ -1494,6 +1504,10 @@ const dopplerRadarMap = {
   modalHorizonHours: 2,
   currentIndex: 0,
   isPlaying: false,
+  isScrubbing: false,
+  _scrubberRafPending: false,
+  _scrubberRetryCount: 0,
+  _scrubberResizeObs: null,
   playTimer: null,
   telemetry: null,
   cacheStats: null,
@@ -1817,11 +1831,36 @@ const dopplerRadarMap = {
       });
     }
     if (slider) {
+      const startScrub = () => {
+        this.setScrubbing(true);
+      };
+      const endScrub = () => {
+        if (this.isScrubbing) this.setScrubbing(false);
+      };
+      ["pointerdown", "mousedown", "touchstart"].forEach((evt) => {
+        slider.addEventListener(evt, startScrub, { passive: true });
+      });
+      ["pointerup", "pointercancel", "mouseup", "touchend", "touchcancel", "blur"].forEach((evt) => {
+        slider.addEventListener(evt, endScrub, { passive: true });
+      });
+      ["pointerup", "pointercancel", "mouseup", "touchend", "touchcancel"].forEach((evt) => {
+        window.addEventListener(evt, endScrub, { passive: true });
+      });
       slider.addEventListener("input", (e) => {
         e.stopPropagation();
         this.stopPlay();
         this.setFrameIndex(this.findNearestFrameIndexForOffset(Number(e.target.value)));
       });
+    }
+    if (typeof ResizeObserver !== "undefined" && (slider || controlsBar)) {
+      if (this._scrubberResizeObs) {
+        this._scrubberResizeObs.disconnect();
+      }
+      this._scrubberResizeObs = new ResizeObserver(() => {
+        this.updateScrubberBubble();
+      });
+      if (slider) this._scrubberResizeObs.observe(slider);
+      if (controlsBar) this._scrubberResizeObs.observe(controlsBar);
     }
     const ticksWrap = document.getElementById("radar-scrubber-ticks");
     if (ticksWrap) {
@@ -2570,6 +2609,7 @@ const dopplerRadarMap = {
     if (!modal || modal.hasAttribute("hidden")) return;
 
     this.isModalOpen = false;
+    this.setScrubbing(false);
     this.clearProbe();
     this.setMapInteractive(false);
 
@@ -3323,11 +3363,11 @@ const dopplerRadarMap = {
     if (inConus) {
       try {
         const [data, packData] = await Promise.all([
-          fetchZusApiJson(`/radar/manifest?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
+          fetchZusApiJson(`/radar/manifest?lat=${formatCacheGridCoord(lat)}&lon=${formatCacheGridCoord(lon)}`, {
             timeoutMs: 7500,
             signal: externalSignal,
           }),
-          fetchZusApiJson(`/radar/regional_pack?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, {
+          fetchZusApiJson(`/radar/regional_pack?lat=${formatRegionalPackCoord(lat)}&lon=${formatRegionalPackCoord(lon)}`, {
             timeoutMs: 7500,
             signal: externalSignal,
           }),
@@ -3546,22 +3586,73 @@ const dopplerRadarMap = {
     return bestIdx;
   },
 
-  updateScrubberBubble() {
+  setScrubbing(active) {
+    const next = Boolean(active);
+    this.isScrubbing = next;
+    const controlsBar = document.getElementById("radar-controls-bar");
+    const loupe = document.getElementById("radar-scrub-loupe");
+    if (controlsBar) {
+      controlsBar.classList.toggle("is-scrubbing", next);
+    }
+    if (loupe) {
+      loupe.classList.toggle("is-visible", next);
+    }
+    if (next) {
+      this.updateScrubberBubble();
+    }
+  },
+
+  updateScrubberBubble(isRetry = false) {
     const slider = document.getElementById("radar-frame-slider");
     const bubble = document.getElementById("radar-time-bubble");
     const caret = document.getElementById("radar-time-bubble-caret");
     if (!slider || !bubble || !this.frames.length) return;
-    const trackW = slider.clientWidth || 180;
+    if (!isRetry) {
+      this._scrubberRetryCount = 0;
+    }
+    const trackW = slider.clientWidth || slider.getBoundingClientRect().width || 0;
+    if (trackW <= 0) {
+      if (!this._scrubberRafPending && (this._scrubberRetryCount || 0) < 6) {
+        this._scrubberRafPending = true;
+        this._scrubberRetryCount = (this._scrubberRetryCount || 0) + 1;
+        requestAnimationFrame(() => {
+          this._scrubberRafPending = false;
+          this.updateScrubberBubble(true);
+        });
+      }
+      return;
+    }
+    this._scrubberRetryCount = 0;
+
     const curFrame = this.frames[Math.max(0, Math.min(this.frames.length - 1, Math.round(Number(this.currentIndex) || 0)))];
     const ratio = this.offsetToTimeRatio(curFrame ? curFrame.offsetMinutes : 0);
     const thumbR = 8;
     const dotX = thumbR + ratio * Math.max(0, trackW - thumbR * 2);
-    const bubbleW = bubble.offsetWidth || 58;
+    const bubbleW = bubble.offsetWidth || 60;
     const leftPx = Math.max(0, Math.min(Math.max(0, trackW - bubbleW), dotX - bubbleW / 2));
     const caretPx = Math.max(8, Math.min(bubbleW - 8, dotX - leftPx));
     bubble.style.left = `${leftPx.toFixed(1)}px`;
     if (caret) {
-      caret.style.left = `${(caretPx - 3).toFixed(1)}px`;
+      caret.style.left = `${(caretPx - 3 - 1).toFixed(1)}px`;
+    }
+
+    const controlsBar = document.getElementById("radar-controls-bar");
+    const loupe = document.getElementById("radar-scrub-loupe");
+    const loupeCaret = document.getElementById("radar-scrub-loupe-caret");
+    if (loupe && controlsBar) {
+      const barRect = controlsBar.getBoundingClientRect();
+      const sliderRect = slider.getBoundingClientRect();
+      const barClientLeft = controlsBar.clientLeft || 0;
+      const barW = controlsBar.clientWidth || barRect.width || trackW;
+      const trackOffsetX = Math.max(0, sliderRect.left - barRect.left - barClientLeft);
+      const dotInBarX = trackOffsetX + dotX;
+      const loupeW = loupe.offsetWidth || 122;
+      const loupeLeftPx = Math.max(4, Math.min(Math.max(4, barW - loupeW - 4), dotInBarX - loupeW / 2));
+      const loupeCaretCenter = Math.max(18, Math.min(loupeW - 18, dotInBarX - loupeLeftPx));
+      loupe.style.left = `${loupeLeftPx.toFixed(1)}px`;
+      if (loupeCaret) {
+        loupeCaret.style.left = `${(loupeCaretCenter - 5 - 1.25).toFixed(1)}px`;
+      }
     }
   },
 
@@ -3929,6 +4020,8 @@ const dopplerRadarMap = {
     const pillEl = document.getElementById("radar-frame-label");
     const bubbleEl = document.getElementById("radar-time-bubble");
     const bubbleTextEl = document.getElementById("radar-time-bubble-text");
+    const loupeEl = document.getElementById("radar-scrub-loupe");
+    const loupeTextEl = document.getElementById("radar-scrub-loupe-text");
     if (pillEl) {
       pillEl.textContent = isFutureFrame
         ? `${frameLabel} NOWCAST (${frameClock})`
@@ -3942,6 +4035,12 @@ const dopplerRadarMap = {
     }
     if (bubbleEl) {
       bubbleEl.classList.toggle("future", isFutureFrame);
+    }
+    if (loupeTextEl) {
+      loupeTextEl.textContent = frameClock;
+    }
+    if (loupeEl) {
+      loupeEl.classList.toggle("future", isFutureFrame);
     }
     this.updateScrubberBubble();
 
@@ -4285,13 +4384,13 @@ async function loadWeatherForCurrentLocation() {
 
   const inConus = dopplerRadarMap.isConusLocation(latitude, longitude);
   const dopplerPromise = dopplerRadarMap.syncForLocation(latitude, longitude, ac.signal);
-  const zusQuery = `/weather?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(
-    4
+  const zusQuery = `/weather?lat=${formatCacheGridCoord(latitude)}&lon=${formatCacheGridCoord(
+    longitude
   )}&city=${encodeURIComponent(name)}`;
 
   let lightningPromise = inConus
     ? fetchZusApiJson(
-        `/lightning?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}&radius_km=120`,
+        `/lightning?lat=${formatCacheGridCoord(latitude)}&lon=${formatCacheGridCoord(longitude)}&radius_km=120`,
         { timeoutMs: 4200, signal: ac.signal }
       )
     : Promise.resolve(null);
@@ -4327,7 +4426,7 @@ async function loadWeatherForCurrentLocation() {
           zusWeather.current?.nearestLightningKm !== undefined;
       if (!inConus && hasStormRisk) {
         lightningPromise = fetchZusApiJson(
-          `/lightning?lat=${latitude.toFixed(4)}&lon=${longitude.toFixed(4)}&radius_km=120`,
+          `/lightning?lat=${formatCacheGridCoord(latitude)}&lon=${formatCacheGridCoord(longitude)}&radius_km=120`,
           { timeoutMs: 4000, signal: ac.signal }
         );
       }
@@ -11504,7 +11603,7 @@ async function fetchBatchWeatherForCities(cities) {
       subset.map(async (c) => {
         const key = cityIdForLoc(c);
         const raw = await fetchZusApiJson(
-          `/weather?lat=${Number(c.latitude).toFixed(4)}&lon=${Number(c.longitude).toFixed(4)}&units=metric`,
+          `/weather?lat=${formatCacheGridCoord(c.latitude)}&lon=${formatCacheGridCoord(c.longitude)}&units=metric`,
           { timeoutMs: 3500 }
         );
         const cur = raw?.current || raw;
