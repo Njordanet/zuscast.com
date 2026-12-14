@@ -9218,6 +9218,16 @@ function computeTileSummary(tileId, w) {
       };
     case "precip": {
       const pop = Math.round(w.hourly?.[0]?.precipProb ?? 0);
+      const precipPhase = String(w.precipType || w.hourly?.[0]?.precipType || "").toLowerCase();
+      const isSleetOrMix =
+        precipPhase === "sleet" ||
+        precipPhase.includes("mix") ||
+        precipPhase.includes("ice") ||
+        precipPhase.includes("freez") ||
+        w.condition?.key === "sleet" ||
+        /sleet|mix|freez/i.test(w.condition?.label || "");
+      const isSnowPhase = !isSleetOrMix && (precipPhase === "snow" || w.condition?.key === "snow");
+      const chanceNoun = isSleetOrMix ? "precip" : isSnowPhase ? "snow" : "rain";
       return {
         tile: "precip",
         label: "Precip",
@@ -9227,7 +9237,7 @@ function computeTileSummary(tileId, w) {
         badge: `${pop}% Now`,
         pillClass: "pill-sky",
         pct: skyClamp(pop, 4, 100),
-        sub: `Current rain chance ${pop}%`,
+        sub: `Current ${chanceNoun} chance ${pop}%`,
       };
     }
     case "storm": {
@@ -15485,12 +15495,19 @@ function renderNextHourNowcast(
   if (heroNowcastGrid) heroNowcastGrid.classList.remove("is-dry");
   if (chartBox) chartBox.removeAttribute("hidden");
 
+  const isSurfaceSleetOrMix =
+    normalizePhase(state.weather?.precipType || currentHour?.precipType) === "sleet" ||
+    state.weather?.condition?.key === "sleet" ||
+    /sleet|mix|freez/i.test(state.weather?.condition?.label || "");
   const fallbackPhase =
-    normalizePhase(state.weather?.precipType || currentHour?.precipType) || "rain";
+    (isSurfaceSleetOrMix
+      ? "sleet"
+      : normalizePhase(state.weather?.precipType || currentHour?.precipType)) || "rain";
   const minutePhases = minuteRates.map((_, idx) => {
     const ph = Array.isArray(minutePrecipTypes)
       ? normalizePhase(minutePrecipTypes[idx])
       : null;
+    if (isSurfaceSleetOrMix && ph === "snow") return "sleet";
     return ph || fallbackPhase;
   });
   const wetPhaseCounts = { rain: 0, snow: 0, sleet: 0 };
@@ -15499,26 +15516,38 @@ function renderNextHourNowcast(
       wetPhaseCounts[minutePhases[idx]] = (wetPhaseCounts[minutePhases[idx]] || 0) + 1;
     }
   });
-  const dominantPhase =
+  const rawDominantPhase =
     Object.entries(wetPhaseCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || fallbackPhase;
+  const dominantPhase =
+    isSurfaceSleetOrMix && rawDominantPhase === "snow" ? "sleet" : rawDominantPhase;
   const pNoun = phasePalette[dominantPhase]?.noun || "rain";
-  const pNounCap = pNoun.charAt(0).toUpperCase() + pNoun.slice(1);
+  const displayNoun = dominantPhase === "sleet" ? "wintry mix" : pNoun;
+  const displayNounCap = displayNoun.charAt(0).toUpperCase() + displayNoun.slice(1);
 
   if (currentlyWet) {
     const stopIdx = minuteRates.findIndex((r, idx) => idx > 0 && r < threshold);
     const intensityLabel =
-      maxRate >= 6.0 ? `Heavy ${pNoun}` : maxRate >= 2.0 ? `Moderate ${pNoun}` : `Light ${pNoun}`;
+      maxRate >= 6.0
+        ? `Heavy ${displayNoun}`
+        : maxRate >= 2.0
+          ? `Moderate ${displayNoun}`
+          : `Light ${displayNoun}`;
     if (stopIdx > 0) {
       headlineEl.textContent = `${intensityLabel} stopping in ${stopIdx} min.`;
     } else {
       headlineEl.textContent = `${intensityLabel} continuing for the hour.`;
     }
     if (subEl) {
-      subEl.textContent = `Peak intensity ${formatPrecipRate(maxRate)} during the next 60 minutes.`;
+      const liquidQualifier = dominantPhase === "snow" || dominantPhase === "sleet" ? " (liquid equiv.)" : "";
+      subEl.textContent = `Peak intensity ${formatPrecipRate(maxRate)}${liquidQualifier} during the next 60 minutes.`;
     }
   } else {
     const intensityLabel =
-      maxRate >= 6.0 ? `Heavy ${pNoun}` : maxRate >= 2.0 ? pNounCap : `Light ${pNoun}`;
+      maxRate >= 6.0
+        ? `Heavy ${displayNoun}`
+        : maxRate >= 2.0
+          ? displayNounCap
+          : `Light ${displayNoun}`;
     const stopAfterStartIdx = minuteRates.findIndex(
       (r, idx) => idx > firstWetIdx + 3 && r < threshold
     );
@@ -15534,8 +15563,8 @@ function renderNextHourNowcast(
         dopTel && dopTel.inConusGrid
           ? `Doppler trajectory (${dopTel.stormMotionCompass} at ${formatWind(
               dopTel.stormMotionKmh
-            )}) indicates approaching ${pNoun}.`
-          : `60-minute radar trajectory indicates approaching ${pNoun}.`;
+            )}) indicates approaching ${displayNoun}.`
+          : `60-minute radar trajectory indicates approaching ${displayNoun}.`;
     }
   }
 
@@ -15774,9 +15803,18 @@ function getHourlyMetricDescriptor(mode) {
         formatFull: (v) => formatTemp(v, true),
         formatSpread: fmtTempSpread,
       };
-    case "precip":
+    case "precip": {
+      const pPhase = String(state.weather?.precipType || state.weather?.hourly?.[0]?.precipType || "").toLowerCase();
+      const isMix =
+        pPhase === "sleet" ||
+        pPhase.includes("mix") ||
+        pPhase.includes("ice") ||
+        pPhase.includes("freez") ||
+        state.weather?.condition?.key === "sleet" ||
+        /sleet|mix|freez/i.test(state.weather?.condition?.label || "");
+      const isSnow = !isMix && (pPhase === "snow" || state.weather?.condition?.key === "snow");
       return {
-        label: "Rain Chance",
+        label: isMix ? "Precip Chance" : isSnow ? "Snow Chance" : "Rain Chance",
         lineColor: "#38bdf8",
         bandFill: "rgba(56, 189, 248, 0.24)",
         bandStroke: "rgba(56, 189, 248, 0.48)",
@@ -15785,6 +15823,7 @@ function getHourlyMetricDescriptor(mode) {
         formatFull: (v) => `${Math.round(v)}%`,
         formatSpread: (s) => `±${Math.max(1, Math.round(s / 2))}%`,
       };
+    }
     case "precipAmount":
       return {
         label: "Precip Amount",
@@ -17448,20 +17487,50 @@ function openTileDetailModal(tileType) {
 
     case "precip": {
       const pop = Math.round(w.hourly?.[0]?.precipProb ?? 0);
-      const maxRate = Math.max(...(w.minuteRates || [0]));
-      kickerEl.textContent = "PRECIPITATION OUTLOOK";
+      const rates = Array.isArray(w.minuteRates) ? w.minuteRates : [0];
+      const maxRate = Math.max(...rates, 0);
+      const precipPhase = String(w.precipType || w.hourly?.[0]?.precipType || "").toLowerCase();
+      const isSleetOrMix =
+        precipPhase === "sleet" ||
+        precipPhase.includes("mix") ||
+        precipPhase.includes("ice") ||
+        precipPhase.includes("freez") ||
+        w.condition?.key === "sleet" ||
+        /sleet|mix|freez/i.test(w.condition?.label || "");
+      const isSnowPhase = !isSleetOrMix && (precipPhase === "snow" || w.condition?.key === "snow");
+      const isWintry = isSleetOrMix || isSnowPhase;
+      const chanceLabel = isSleetOrMix ? "Precip Chance" : isSnowPhase ? "Snow Chance" : "Rain Chance";
+      const currentlyWet = (rates[0] || 0) >= 0.08;
+      const stopIdx = currentlyWet ? rates.findIndex((r, idx) => idx > 0 && r < 0.08) : -1;
+      const laterWetHours = (w.hourly || []).slice(1, 24).filter((h) => (h?.precipProb || 0) >= 50);
+      const laterPeakHour = laterWetHours.reduce(
+        (best, h) => (!best || (h.precipProb || 0) > (best.precipProb || 0) ? h : best),
+        null
+      );
+      kickerEl.textContent = isWintry ? "WINTER PRECIPITATION OUTLOOK" : "PRECIPITATION OUTLOOK";
       titleEl.textContent = "24h Precipitation";
       primaryEl.textContent = formatPrecipAmount(w.daily?.[0]?.precipSumMm ?? 0);
-      badgeEl.textContent = maxRate >= 0.08 ? `${formatPrecipRate(maxRate)} Peak` : `${pop}% Chance Now`;
-      narrativeEl.textContent =
+      badgeEl.textContent =
         maxRate >= 0.08
-          ? `Active precipitation expected, with a 60-minute peak rate of ${formatPrecipRate(maxRate)}.`
-          : `Current ${pop}% chance of precipitation with dry radar conditions expected over the next hour.`;
+          ? `${formatPrecipRate(maxRate)} ${isWintry ? "Liq. Peak" : "Peak"}`
+          : `${pop}% Chance Now`;
+      if (currentlyWet && stopIdx > 0 && laterPeakHour) {
+        const peakTime = laterPeakHour.timeLabel || "later";
+        narrativeEl.textContent = `Current band easing in ${stopIdx} min (60m peak ${formatPrecipRate(maxRate)}${isWintry ? " liquid" : ""}). Additional rounds likely later (up to ${Math.round(laterPeakHour.precipProb)}% around ${peakTime}).`;
+      } else if (maxRate >= 0.08) {
+        narrativeEl.textContent = `Active ${isSleetOrMix ? "wintry mix" : isSnowPhase ? "snow" : "precipitation"} expected, with a 60-minute peak ${isWintry ? "liquid " : ""}rate of ${formatPrecipRate(maxRate)}.`;
+      } else {
+        narrativeEl.textContent = `Current ${pop}% chance of precipitation with dry radar conditions expected over the next hour.`;
+      }
       chartMode = "precip";
-      jumpLabel = "View Rain Chance on 10-Day Timeline ↗";
+      jumpLabel = `View ${chanceLabel} on 10-Day Timeline ↗`;
       stats = [
-        { label: "Current Rain Chance", val: `${pop}%`, sub: "Precipitation probability" },
-        { label: "60m Peak Rate", val: formatPrecipRate(maxRate), sub: "Minute-by-minute radar" },
+        { label: `Current ${chanceLabel}`, val: `${pop}%`, sub: "Precipitation probability" },
+        {
+          label: isWintry ? "60m Peak Liquid" : "60m Peak Rate",
+          val: formatPrecipRate(maxRate),
+          sub: isWintry ? "Liquid-equivalent radar rate" : "Minute-by-minute radar",
+        },
         {
           label: "24h Liquid Total",
           val: formatPrecipAmount(w.daily?.[0]?.precipSumMm ?? 0),

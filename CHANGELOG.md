@@ -2,6 +2,12 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.13.1] - 2026-12-14
+
+### Consistent Wintry Mix & 24h Precipitation Details
+- **Aligned Wintry Mix Headlines**: Reconciled the 60-minute nowcast headline with current surface conditions so sleet and wintry mix display consistently instead of showing as snow.
+- **Phase-Aware Precipitation Labels**: Updated the 24h Precipitation tile, hourly chart label, and detail modal to reflect wintry mix and snow phases, qualify liquid-equivalent peak rates, and clarify when additional rounds are expected later.
+
 ## [v1.13.0] - 2026-12-13
 
 ### 12-Hour Rain/Mix/Snow Radar & Snowfall Map Clarity
