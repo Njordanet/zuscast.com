@@ -6276,6 +6276,13 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
 .alert-snow-conf--medium { color: #fcd34d; border-color: rgba(252, 211, 77, 0.45); background: rgba(245, 158, 11, 0.12); }
 .alert-snow-conf--low { color: #fda4af; border-color: rgba(253, 164, 175, 0.45); background: rgba(244, 63, 94, 0.12); }
 .alert-snow-note { font-size: 0.78rem; color: var(--text-muted); margin-top: -4px; }
+.alert-snow-map-note {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.76rem; line-height: 1.38; color: var(--text-secondary);
+}
+.alert-snow-map-note b { color: var(--text-primary, #f8fafc); font-weight: 700; }
+.alert-snow-map-swatch { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; display: inline-block; }
 .alert-snow-range-outer { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgba(125, 165, 255, 0.28); }
 .alert-snow-sub { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
 .alert-snow-sub b { color: var(--text-primary, #f8fafc); letter-spacing: 0; text-transform: none; font-size: 0.82rem; margin-left: 4px; }
@@ -14923,6 +14930,15 @@ const ALERT_SNOW_NOTES = {
 };
 const ALERT_SNOW_CHARACTER = { wet: "wet, heavy snow", typical: "typical snow", powder: "light, fluffy snow" };
 
+function findAlertSnowBandIndex(inches, legend) {
+  let idx = -1;
+  for (let i = 0; i < (legend || []).length; i++) {
+    if (inches >= legend[i].minIn) idx = i;
+    else break;
+  }
+  return idx;
+}
+
 function formatAlertSnowPct(p) {
   if (p < 5) return "<5%";
   if (p > 95) return ">95%";
@@ -15022,6 +15038,27 @@ async function renderAlertSnowfall() {
     const note = ALERT_SNOW_NOTES[p.uncertaintyNote];
     const chances = (state.useImperial ? p.chancesIn : p.chancesCm) || [];
     const unit = state.useImperial ? '"' : " cm";
+    const regionalIn =
+      p.source === "zuscast" && typeof p.regionalExpectedIn === "number" && Number.isFinite(p.regionalExpectedIn)
+        ? p.regionalExpectedIn
+        : null;
+    const localBandIdx = findAlertSnowBandIndex(p.expectedIn, payload.legend);
+    const regionalBandIdx = regionalIn !== null ? findAlertSnowBandIndex(regionalIn, payload.legend) : -1;
+    const mapDiff = regionalIn !== null ? Math.abs(regionalIn - p.expectedIn) : 0;
+    const showMapDiff =
+      regionalIn !== null && (mapDiff >= 0.5 || (mapDiff >= 0.3 && regionalBandIdx !== localBandIdx));
+    const regionalBandColor = regionalBandIdx >= 0 ? payload.legend[regionalBandIdx]?.color : undefined;
+    const rawBandLabel = regionalBandIdx >= 0 ? legendLabels[regionalBandIdx] : null;
+    const regionalBandLabel = rawBandLabel
+      ? `${rawBandLabel}${state.useImperial ? '"' : rawBandLabel === "T" ? "" : " cm"}`
+      : null;
+    const hasWarmMix = p.uncertaintyNote === "changeover" || Boolean(p.liquid && p.liquid.asRainMixIn >= 0.1);
+    const mapDiffReason =
+      regionalIn !== null && p.expectedIn < regionalIn
+        ? hasWarmMix
+          ? "Local forecast discounts warm rain/mix"
+          : "Regional map runs higher than local forecast"
+        : "Regional map runs lower than local forecast";
     youHtml = `
       <div class="alert-snow-you">
         <span class="alert-snow-big">${escapeHtml(formatAlertSnowIn(p.expectedIn))}</span>
@@ -15032,6 +15069,14 @@ async function renderAlertSnowfall() {
         ${conf ? `<span class="alert-snow-conf alert-snow-conf--${escapeHtml(p.confidence)}">${conf}</span>` : ""}
       </div>
       ${note ? `<div class="alert-snow-note">${note}</div>` : ""}
+      ${
+        showMapDiff && regionalIn !== null
+          ? `<div class="alert-snow-map-note">
+               ${regionalBandColor ? `<i class="alert-snow-map-swatch" style="background:${escapeHtml(regionalBandColor)}"></i>` : ""}
+               <span>Map shows <b>${escapeHtml(formatAlertSnowIn(regionalIn))}</b>${regionalBandLabel ? ` (${escapeHtml(regionalBandLabel)})` : ""} here · ${escapeHtml(mapDiffReason)}</span>
+             </div>`
+          : ""
+      }
       <div class="alert-snow-range" role="img" aria-label="Likely ${escapeHtml(
         formatAlertSnowRange(likelyLo, likelyHi)
       )}, low end ${escapeHtml(formatAlertSnowIn(lowEnd))}, high end ${escapeHtml(formatAlertSnowIn(highEnd))}">
@@ -15119,7 +15164,7 @@ async function renderAlertSnowfall() {
   L.tileLayer(entry.tileUrl, {
     maxNativeZoom: payload.maxNativeZoom || 9,
     maxZoom: 16,
-    opacity: payload.suggestedOpacity || 0.6,
+    opacity: payload.suggestedOpacity || 0.68,
     zIndex: 200,
     className: "alert-snow-tiles",
   }).addTo(map);

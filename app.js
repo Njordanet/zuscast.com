@@ -6613,6 +6613,15 @@ const ALERT_SNOW_NOTES = {
 };
 const ALERT_SNOW_CHARACTER = { wet: "wet, heavy snow", typical: "typical snow", powder: "light, fluffy snow" };
 
+function findAlertSnowBandIndex(inches, legend) {
+  let idx = -1;
+  for (let i = 0; i < (legend || []).length; i++) {
+    if (inches >= legend[i].minIn) idx = i;
+    else break;
+  }
+  return idx;
+}
+
 function formatAlertSnowPct(p) {
   if (p < 5) return "<5%";
   if (p > 95) return ">95%";
@@ -6712,6 +6721,27 @@ async function renderAlertSnowfall() {
     const note = ALERT_SNOW_NOTES[p.uncertaintyNote];
     const chances = (state.useImperial ? p.chancesIn : p.chancesCm) || [];
     const unit = state.useImperial ? '"' : " cm";
+    const regionalIn =
+      p.source === "zuscast" && typeof p.regionalExpectedIn === "number" && Number.isFinite(p.regionalExpectedIn)
+        ? p.regionalExpectedIn
+        : null;
+    const localBandIdx = findAlertSnowBandIndex(p.expectedIn, payload.legend);
+    const regionalBandIdx = regionalIn !== null ? findAlertSnowBandIndex(regionalIn, payload.legend) : -1;
+    const mapDiff = regionalIn !== null ? Math.abs(regionalIn - p.expectedIn) : 0;
+    const showMapDiff =
+      regionalIn !== null && (mapDiff >= 0.5 || (mapDiff >= 0.3 && regionalBandIdx !== localBandIdx));
+    const regionalBandColor = regionalBandIdx >= 0 ? payload.legend[regionalBandIdx]?.color : undefined;
+    const rawBandLabel = regionalBandIdx >= 0 ? legendLabels[regionalBandIdx] : null;
+    const regionalBandLabel = rawBandLabel
+      ? `${rawBandLabel}${state.useImperial ? '"' : rawBandLabel === "T" ? "" : " cm"}`
+      : null;
+    const hasWarmMix = p.uncertaintyNote === "changeover" || Boolean(p.liquid && p.liquid.asRainMixIn >= 0.1);
+    const mapDiffReason =
+      regionalIn !== null && p.expectedIn < regionalIn
+        ? hasWarmMix
+          ? "Local forecast discounts warm rain/mix"
+          : "Regional map runs higher than local forecast"
+        : "Regional map runs lower than local forecast";
     youHtml = `
       <div class="alert-snow-you">
         <span class="alert-snow-big">${escapeHtml(formatAlertSnowIn(p.expectedIn))}</span>
@@ -6722,6 +6752,14 @@ async function renderAlertSnowfall() {
         ${conf ? `<span class="alert-snow-conf alert-snow-conf--${escapeHtml(p.confidence)}">${conf}</span>` : ""}
       </div>
       ${note ? `<div class="alert-snow-note">${note}</div>` : ""}
+      ${
+        showMapDiff && regionalIn !== null
+          ? `<div class="alert-snow-map-note">
+               ${regionalBandColor ? `<i class="alert-snow-map-swatch" style="background:${escapeHtml(regionalBandColor)}"></i>` : ""}
+               <span>Map shows <b>${escapeHtml(formatAlertSnowIn(regionalIn))}</b>${regionalBandLabel ? ` (${escapeHtml(regionalBandLabel)})` : ""} here · ${escapeHtml(mapDiffReason)}</span>
+             </div>`
+          : ""
+      }
       <div class="alert-snow-range" role="img" aria-label="Likely ${escapeHtml(
         formatAlertSnowRange(likelyLo, likelyHi)
       )}, low end ${escapeHtml(formatAlertSnowIn(lowEnd))}, high end ${escapeHtml(formatAlertSnowIn(highEnd))}">
@@ -6809,7 +6847,7 @@ async function renderAlertSnowfall() {
   L.tileLayer(entry.tileUrl, {
     maxNativeZoom: payload.maxNativeZoom || 9,
     maxZoom: 16,
-    opacity: payload.suggestedOpacity || 0.6,
+    opacity: payload.suggestedOpacity || 0.68,
     zIndex: 200,
     className: "alert-snow-tiles",
   }).addTo(map);
