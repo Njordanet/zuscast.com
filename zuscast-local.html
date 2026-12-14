@@ -18,7 +18,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="zus-build-version" content="v1.11.1" />
+  <meta name="zus-build-version" content="v1.12.0" />
   <title>ZüsCast — Hyperlocal Weather &amp; Down-to-the-Minute Nowcast</title>
   <meta name="description" content="ZüsCast (zuscast.com) — Hyperlocal, down-to-the-minute weather intelligence with Liquid Glass aesthetics." />
   <meta name="theme-color" content="#1d63b8" id="theme-color-meta" />
@@ -6221,6 +6221,89 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
   margin-left: auto;
 }
 
+/* Winter Alert Snowfall Map */
+.alert-snow-card {
+  background: var(--modal-inset-fill, var(--glass-fill-inset));
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  border-radius: var(--radius-lg, 20px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.alert-snow-card[hidden] { display: none; }
+.alert-snow-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.alert-snow-kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; color: var(--accent-cyan, #58c7ff); }
+.alert-snow-window { font-size: 0.92rem; font-weight: 600; color: var(--text-primary, #f8fafc); margin-top: 3px; }
+.alert-snow-seg {
+  display: inline-flex; flex-shrink: 0; padding: 3px; border-radius: var(--radius-pill, 9999px);
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.alert-snow-seg button {
+  border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.74rem; font-weight: 600;
+  padding: 6px 12px; border-radius: var(--radius-pill, 9999px); cursor: pointer;
+}
+.alert-snow-seg button.is-active { background: rgba(88, 199, 255, 0.22); color: var(--text-primary, #f8fafc); }
+.alert-snow-map {
+  height: 300px; border-radius: var(--radius-md, 16px); overflow: hidden; background: #0b1328; isolation: isolate;
+}
+.alert-snow-map--loading { background: linear-gradient(90deg, #0b1328, #13203d, #0b1328); background-size: 200% 100%; animation: alertSnowShimmer 1.4s linear infinite; }
+@keyframes alertSnowShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.alert-snow-map .leaflet-control-attribution { font-size: 9px; background: rgba(5, 11, 26, 0.6) !important; color: var(--text-muted) !important; }
+.alert-snow-map .leaflet-control-attribution a { color: var(--text-muted) !important; }
+.leaflet-tooltip.alert-snow-pin-label {
+  background: rgba(5, 11, 26, 0.82); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff;
+  font-size: 0.72rem; font-weight: 700; border-radius: 8px; box-shadow: none; padding: 2px 7px;
+}
+.leaflet-tooltip.alert-snow-pin-label::before { display: none; }
+.alert-snow-legend { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.alert-snow-legend i { height: 7px; border-radius: 2px; }
+.alert-snow-legend--labels span { font-size: 0.6rem; color: var(--text-muted); text-align: center; white-space: nowrap; }
+.alert-snow-you { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.alert-snow-big { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary, #f8fafc); }
+.alert-snow-you-label { font-size: 0.86rem; color: var(--text-secondary); }
+.alert-snow-range { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
+.alert-snow-range-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, #5aa2ff, #a634c4); }
+.alert-snow-range-dot {
+  position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 3px rgba(88, 199, 255, 0.4);
+}
+.alert-snow-range-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); }
+.alert-snow-likely { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.95rem; color: var(--text-secondary); }
+.alert-snow-likely b { color: var(--text-primary, #f8fafc); font-size: 1.05rem; }
+.alert-snow-conf { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 9999px; border: 1px solid; }
+.alert-snow-conf--high { color: #6ee7b7; border-color: rgba(110, 231, 183, 0.45); background: rgba(16, 185, 129, 0.12); }
+.alert-snow-conf--medium { color: #fcd34d; border-color: rgba(252, 211, 77, 0.45); background: rgba(245, 158, 11, 0.12); }
+.alert-snow-conf--low { color: #fda4af; border-color: rgba(253, 164, 175, 0.45); background: rgba(244, 63, 94, 0.12); }
+.alert-snow-note { font-size: 0.78rem; color: var(--text-muted); margin-top: -4px; }
+.alert-snow-range-outer { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgba(125, 165, 255, 0.28); }
+.alert-snow-sub { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
+.alert-snow-sub b { color: var(--text-primary, #f8fafc); letter-spacing: 0; text-transform: none; font-size: 0.82rem; margin-left: 4px; }
+.alert-snow-chances { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.alert-snow-chance { background: rgba(255, 255, 255, 0.04); border-radius: 12px; padding: 8px 8px 9px; display: flex; flex-direction: column; gap: 3px; }
+.alert-snow-chance-amt { font-size: 0.72rem; color: var(--text-muted); }
+.alert-snow-chance-pct { font-size: 1.05rem; font-weight: 700; color: var(--text-primary, #f8fafc); }
+.alert-snow-chance-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.alert-snow-chance-bar i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #5aa2ff, #a634c4); }
+.alert-snow-liquid-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.08); gap: 2px; }
+.alert-snow-liquid-bar i, .alert-snow-liquid-legend i { display: block; }
+.alert-snow-liquid-bar .is-rain, .alert-snow-liquid-legend .is-rain { background: #4f86a8; }
+.alert-snow-liquid-bar .is-snow, .alert-snow-liquid-legend .is-snow { background: #dbeafe; }
+.alert-snow-liquid-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.76rem; color: var(--text-secondary); }
+.alert-snow-liquid-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.alert-snow-liquid-legend i { width: 8px; height: 8px; border-radius: 2px; }
+.alert-snow-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.alert-snow-split div { background: rgba(255, 255, 255, 0.04); border-radius: 12px; padding: 8px 10px; font-size: 0.72rem; color: var(--text-muted); }
+.alert-snow-split b { display: block; font-size: 1.05rem; color: var(--text-primary, #f8fafc); }
+.alert-snow-area { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; }
+.alert-snow-area b { color: var(--text-primary, #f8fafc); }
+.alert-snow-foot { font-size: 0.68rem; color: var(--text-muted); line-height: 1.45; }
+@media (max-width: 520px) {
+  .alert-snow-head { flex-direction: column; gap: 8px; }
+  .alert-snow-map { height: 260px; }
+  .alert-snow-legend--labels span { font-size: 0.54rem; letter-spacing: -0.02em; }
+}
+
 .alert-modal-list {
   display: flex;
   flex-direction: column;
@@ -7811,7 +7894,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
       <div class="footer-right-controls">
         <a href="https://zuscast.com/privacy" class="footer-legal-link">Privacy</a>
         <a href="https://zuscast.com/terms" class="footer-legal-link">Terms</a>
-        <span class="footer-version-badge" id="footer-version-badge">v1.11.1</span>
+        <span class="footer-version-badge" id="footer-version-badge">v1.12.0</span>
         <span class="footer-store-badge" title="Launching soon on the iOS App Store">App Store Soon</span>
         <div id="last-updated">Live Telemetry</div>
         <button type="button" id="unit-toggle-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Toggle Imperial / Metric units">
@@ -8008,6 +8091,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
           <span class="alert-modal-count-label" id="alert-modal-count-label"></span>
         </div>
 
+        <section class="alert-snow-card" id="alert-snow-card" hidden aria-label="Expected snowfall for this alert"></section>
         <div class="alert-modal-list" id="alert-modal-list"></div>
 
         <div class="tile-modal-footer">
@@ -9646,7 +9730,18 @@ const IS_LOCALHOST_DEV =
   typeof window !== "undefined" &&
   window.location.protocol === "http:" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-const ZUS_API_HOST = IS_LOCALHOST_DEV ? ZUS_API_LAN_HOST : ZUS_API_HTTPS_HOST;
+const ZUS_API_LOCAL_OVERRIDE = (() => {
+  if (!IS_LOCALHOST_DEV || typeof window === "undefined") return "";
+  try {
+    const param = new URLSearchParams(window.location.search).get("api") || "";
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(param.trim())
+      ? param.trim().replace(/\/+$/, "")
+      : "";
+  } catch {
+    return "";
+  }
+})();
+const ZUS_API_HOST = ZUS_API_LOCAL_OVERRIDE || (IS_LOCALHOST_DEV ? ZUS_API_LAN_HOST : ZUS_API_HTTPS_HOST);
 const ZUS_API_BASE = `${ZUS_API_HOST}/api/v1`;
 
 const WEATHER_CACHE_TTL_MS = 3 * 60 * 1000;
@@ -12507,7 +12602,10 @@ function normalizeWeatherAlerts(rawList) {
         senderName: p.senderName ? String(p.senderName).trim() : "",
         areaDesc: p.areaDesc ? String(p.areaDesc).trim() : "",
         effective: p.effective || p.onset || p.sent || null,
-        expires: p.expires || p.ends || null,
+        onset: p.onset || null,
+        ends: p.ends || null,
+        bulletinExpires: p.bulletinExpires || p.expires || null,
+        expires: p.ends || p.expires || null,
         url: typeof p.url === "string" && p.url.startsWith("https://") ? p.url : null,
       };
     })
@@ -14769,14 +14867,306 @@ function renderWeatherAlertsBanner(alerts) {
   }
   const expiresEl = document.getElementById("alerts-banner-expires");
   if (expiresEl) {
-    expiresEl.textContent = primary.expires
-      ? `Until ${formatCityTime(primary.expires, {
+    const primaryEnd = primary.ends || primary.expires;
+    expiresEl.textContent = primaryEnd
+      ? `Until ${formatCityTime(primaryEnd, {
           weekday: "short",
           hour: "numeric",
           minute: "2-digit",
         })}`
       : primary.urgency || "";
   }
+}
+
+/* Winter Alert Snowfall Map — expected snowfall over the alert's own start/end window */
+const alertSnow = { map: null, reqId: 0, view: "area", payload: null, alert: null };
+const ALERT_SNOW_EVENT_RE = /winter|blizzard|snow|ice storm/i;
+
+function formatAlertSnowIn(inches) {
+  const v = Math.max(0, Number(inches) || 0);
+  return formatSnowAccum(v * 2.54) || (state.useImperial ? '0"' : "0 cm");
+}
+
+function formatAlertSnowRange(lo, hi) {
+  if (state.useImperial) {
+    const a = Math.round(lo);
+    const b = Math.round(hi);
+    return a === b ? formatAlertSnowIn(hi) : `${a}–${b}"`;
+  }
+  const a = Math.round(lo * 2.54);
+  const b = Math.round(hi * 2.54);
+  return a === b ? formatAlertSnowIn(hi) : `${a}–${b} cm`;
+}
+
+function alertSnowTime(iso) {
+  return formatCityTime(iso, { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(":00", "");
+}
+
+function teardownAlertSnowMap() {
+  if (alertSnow.map) {
+    alertSnow.map.remove();
+    alertSnow.map = null;
+  }
+}
+
+function pickAlertSnowEntry(payload, primary) {
+  const list = payload?.alerts || [];
+  if (!list.length) return null;
+  const primaryEvent = (primary?.event || "").toLowerCase();
+  return list.find((x) => (x.event || "").toLowerCase() === primaryEvent) || list[0];
+}
+
+const ALERT_SNOW_CONFIDENCE = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" };
+const ALERT_SNOW_NOTES = {
+  changeover: "Depends on when the rain changes to snow",
+  spread: "Forecasts disagree on how much falls",
+};
+const ALERT_SNOW_CHARACTER = { wet: "wet, heavy snow", typical: "typical snow", powder: "light, fluffy snow" };
+
+function formatAlertSnowPct(p) {
+  if (p < 5) return "<5%";
+  if (p > 95) return ">95%";
+  return `${p}%`;
+}
+
+function formatAlertLiquid(inches) {
+  const v = Math.max(0, Number(inches) || 0);
+  if (state.useImperial) return `${v < 0.1 ? v.toFixed(2) : v.toFixed(2).replace(/0$/, "")}"`;
+  const mm = v * 25.4;
+  return `${mm < 10 ? mm.toFixed(1) : Math.round(mm)} mm`;
+}
+
+function alertSnowLiquidHtml(liq) {
+  if (!liq || !(liq.totalIn > 0)) return "";
+  const rainPct = Math.round((liq.asRainMixIn / liq.totalIn) * 100);
+  const snowPct = 100 - rainPct;
+  const ratio = liq.snowRatio ? ` · about ${Math.round(liq.snowRatio)}:1` : "";
+  const character = ALERT_SNOW_CHARACTER[liq.character] ? `, ${ALERT_SNOW_CHARACTER[liq.character]}` : "";
+  return `
+    <div class="alert-snow-sub">Water in this storm <b>${escapeHtml(formatAlertLiquid(liq.totalIn))}</b></div>
+    <div class="alert-snow-liquid-bar" role="img" aria-label="${rainPct}% falls as rain or mix, ${snowPct}% as snow">
+      ${liq.asRainMixIn > 0 ? `<i class="is-rain" style="width:${rainPct}%"></i>` : ""}
+      ${liq.asSnowIn > 0 ? `<i class="is-snow" style="width:${snowPct}%"></i>` : ""}
+    </div>
+    <div class="alert-snow-liquid-legend">
+      ${liq.asRainMixIn > 0 ? `<span><i class="is-rain"></i>Rain or mix ${escapeHtml(formatAlertLiquid(liq.asRainMixIn))}</span>` : ""}
+      ${liq.asSnowIn > 0 ? `<span><i class="is-snow"></i>As snow ${escapeHtml(formatAlertLiquid(liq.asSnowIn))}${escapeHtml(ratio + character)}</span>` : ""}
+    </div>`;
+}
+
+async function renderAlertSnowfall() {
+  const card = document.getElementById("alert-snow-card");
+  if (!card) return;
+  const alerts = state.weather?.alerts || [];
+  const winterPrimary = alerts.find((a) => ALERT_SNOW_EVENT_RE.test(a.event || ""));
+  if (!winterPrimary || !state.location || typeof L === "undefined") {
+    teardownAlertSnowMap();
+    card.hidden = true;
+    return;
+  }
+
+  const reqId = ++alertSnow.reqId;
+  teardownAlertSnowMap();
+  card.hidden = false;
+  card.innerHTML = `
+    <div class="alert-snow-head"><div><div class="alert-snow-kicker">❄ EXPECTED SNOWFALL</div>
+    <div class="alert-snow-window">Loading snowfall forecast…</div></div></div>
+    <div class="alert-snow-map alert-snow-map--loading"></div>`;
+
+  const { latitude, longitude } = state.location;
+  let payload = null;
+  try {
+    const resp = await fetch(
+      `${ZUS_API_BASE}/snowfall/alerts?lat=${Number(latitude).toFixed(4)}&lon=${Number(longitude).toFixed(4)}`
+    );
+    payload = resp.ok ? await resp.json() : null;
+  } catch {
+    payload = null;
+  }
+  if (reqId !== alertSnow.reqId) return;
+  const entry = pickAlertSnowEntry(payload, winterPrimary);
+  if (!payload?.ready || !entry) {
+    card.hidden = true;
+    card.innerHTML = "";
+    return;
+  }
+  alertSnow.payload = payload;
+  alertSnow.alert = entry;
+  alertSnow.view = "area";
+
+  const w = entry.window;
+  const started = Date.now() >= Date.parse(w.start);
+  const windowLabel = started
+    ? `Through ${alertSnowTime(w.end)} · warning end`
+    : `${alertSnowTime(w.start)} → ${alertSnowTime(w.end)} · warning window`;
+
+  const legendLabels = payload.legend.map((b, i) => {
+    if (state.useImperial) return b.label;
+    if (i === 0) return "T";
+    const next = payload.legend[i + 1];
+    const lo = Math.round(b.minIn * 2.54);
+    return next ? `${lo}–${Math.round(next.minIn * 2.54)}` : `${lo}+`;
+  });
+
+  const city = state.location?.name || "your location";
+  const p = entry.point;
+  let youHtml = "";
+  if (p && p.inArea) {
+    const lowEnd = Math.min(p.lowIn, p.expectedIn);
+    const highEnd = Math.max(p.highIn, p.expectedIn);
+    const likelyLo = p.likelyLowIn ?? lowEnd;
+    const likelyHi = p.likelyHighIn ?? highEnd;
+    const max = Math.max(highEnd, 0.5);
+    const pct = (v) => Math.min(100, Math.max(0, (v / max) * 100));
+    const conf = ALERT_SNOW_CONFIDENCE[p.confidence];
+    const note = ALERT_SNOW_NOTES[p.uncertaintyNote];
+    const chances = (state.useImperial ? p.chancesIn : p.chancesCm) || [];
+    const unit = state.useImperial ? '"' : " cm";
+    youHtml = `
+      <div class="alert-snow-you">
+        <span class="alert-snow-big">${escapeHtml(formatAlertSnowIn(p.expectedIn))}</span>
+        <span class="alert-snow-you-label">expected in ${escapeHtml(city)} by ${escapeHtml(alertSnowTime(w.end))}</span>
+      </div>
+      <div class="alert-snow-likely">
+        <span>Likely <b>${escapeHtml(formatAlertSnowRange(likelyLo, likelyHi))}</b></span>
+        ${conf ? `<span class="alert-snow-conf alert-snow-conf--${escapeHtml(p.confidence)}">${conf}</span>` : ""}
+      </div>
+      ${note ? `<div class="alert-snow-note">${note}</div>` : ""}
+      <div class="alert-snow-range" role="img" aria-label="Likely ${escapeHtml(
+        formatAlertSnowRange(likelyLo, likelyHi)
+      )}, low end ${escapeHtml(formatAlertSnowIn(lowEnd))}, high end ${escapeHtml(formatAlertSnowIn(highEnd))}">
+        <div class="alert-snow-range-outer" style="left:${pct(lowEnd)}%;width:${Math.max(1.5, pct(highEnd) - pct(lowEnd))}%"></div>
+        <div class="alert-snow-range-fill" style="left:${pct(likelyLo)}%;width:${Math.max(1.5, pct(likelyHi) - pct(likelyLo))}%"></div>
+        <div class="alert-snow-range-dot" style="left:${pct(p.expectedIn)}%"></div>
+      </div>
+      <div class="alert-snow-range-labels">
+        <span>Low end ${escapeHtml(formatAlertSnowIn(lowEnd))}</span>
+        <span>High end ${escapeHtml(formatAlertSnowIn(highEnd))}</span>
+      </div>
+      ${
+        chances.length
+          ? `<div class="alert-snow-sub">Chance of at least</div>
+             <div class="alert-snow-chances">${chances
+               .map(
+                 (c) => `<div class="alert-snow-chance">
+                   <span class="alert-snow-chance-amt">${escapeHtml(String(c.threshold))}${unit}</span>
+                   <span class="alert-snow-chance-pct">${escapeHtml(formatAlertSnowPct(c.probability))}</span>
+                   <span class="alert-snow-chance-bar"><i style="width:${Math.max(2, c.probability)}%"></i></span>
+                 </div>`
+               )
+               .join("")}</div>`
+          : ""
+      }
+      ${alertSnowLiquidHtml(p.liquid)}
+      ${
+        p.fallenIn > 0.05
+          ? `<div class="alert-snow-split"><div>Fallen since start<b>${escapeHtml(formatAlertSnowIn(p.fallenIn))}</b></div>
+             <div>Still to come<b>${escapeHtml(formatAlertSnowIn(p.remainingIn))}</b></div></div>`
+          : ""
+      }`;
+  } else {
+    youHtml = `<div class="alert-snow-area">${escapeHtml(city)} is outside this alert's area.</div>`;
+  }
+  const s = entry.area;
+  const areaHtml = s
+    ? `<div class="alert-snow-area">Most of the alert area: <b>${escapeHtml(
+        formatAlertSnowRange(s.typicalLowIn, s.typicalHighIn)
+      )}</b>, locally up to <b>${escapeHtml(formatAlertSnowIn(s.maxIn))}</b>.</div>`
+    : "";
+  const notes = [`Forecast issued ${escapeHtml(alertSnowTime(payload.issuedAt))} · updates hourly`];
+  if (w.truncated) notes.push(`Forecast currently reaches ${escapeHtml(alertSnowTime(w.forecastEnd))}`);
+  if (w.startedBeforeForecast) notes.push("Snow that fell before this forecast isn't included");
+
+  card.innerHTML = `
+    <div class="alert-snow-head">
+      <div>
+        <div class="alert-snow-kicker">❄ EXPECTED SNOWFALL</div>
+        <div class="alert-snow-window">${escapeHtml(windowLabel)}</div>
+      </div>
+      <div class="alert-snow-seg" role="tablist" aria-label="Snowfall map view">
+        <button type="button" class="is-active" data-snow-view="area" role="tab" aria-selected="true">Alert area</button>
+        <button type="button" data-snow-view="us" role="tab" aria-selected="false">US</button>
+      </div>
+    </div>
+    <div class="alert-snow-map" id="alert-snow-map"></div>
+    <div class="alert-snow-legend">
+      ${payload.legend.map((b) => `<i style="background:${b.color}"></i>`).join("")}
+    </div>
+    <div class="alert-snow-legend alert-snow-legend--labels">
+      ${legendLabels.map((l) => `<span>${escapeHtml(l)}</span>`).join("")}
+    </div>
+    ${youHtml}
+    ${areaHtml}
+    ${p && p.inArea ? `<div class="alert-snow-foot">${p.source === "zuscast" ? "ZüsCast forecast for your location · map shows regional snowfall" : "Regional snowfall forecast"}</div>` : ""}
+    <div class="alert-snow-foot">${notes.join("<br>")}</div>`;
+
+  const mapEl = document.getElementById("alert-snow-map");
+  const map = L.map(mapEl, {
+    zoomControl: false,
+    attributionControl: true,
+    zoomSnap: 0.25,
+    scrollWheelZoom: false,
+    maxZoom: 10,
+    minZoom: 3,
+  });
+  alertSnow.map = map;
+  // A view must exist before vector layers (outline, pin) are added.
+  map.fitBounds(L.latLngBounds([entry.bbox[1], entry.bbox[0]], [entry.bbox[3], entry.bbox[2]]));
+  L.tileLayer(
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, zIndex: 1, attribution: "Esri, HERE, Garmin, © OpenStreetMap · NOAA" }
+  ).addTo(map);
+  L.tileLayer(entry.tileUrl, {
+    maxNativeZoom: payload.maxNativeZoom || 9,
+    maxZoom: 16,
+    opacity: payload.suggestedOpacity || 0.6,
+    zIndex: 200,
+    className: "alert-snow-tiles",
+  }).addTo(map);
+  L.tileLayer(
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, zIndex: 350, opacity: 0.95 }
+  ).addTo(map);
+  let outlineLayer = null;
+  if (entry.outline) {
+    outlineLayer = L.geoJSON(entry.outline, {
+      style: { color: "#fbbf24", weight: 2, fill: false, dashArray: "6 4", opacity: 0.95 },
+      interactive: false,
+    }).addTo(map);
+  }
+  L.circleMarker([latitude, longitude], {
+    radius: 6,
+    color: "#58c7ff",
+    weight: 3,
+    fillColor: "#ffffff",
+    fillOpacity: 1,
+  })
+    .bindTooltip(escapeHtml(city), { permanent: true, direction: "right", offset: [8, 0], className: "alert-snow-pin-label" })
+    .addTo(map);
+
+  const areaBounds = outlineLayer
+    ? outlineLayer.getBounds()
+    : L.latLngBounds([entry.bbox[1], entry.bbox[0]], [entry.bbox[3], entry.bbox[2]]);
+  const usBounds = L.latLngBounds(
+    [payload.conusBbox[1], payload.conusBbox[0]],
+    [payload.conusBbox[3], payload.conusBbox[2]]
+  );
+  const applyView = () => {
+    map.invalidateSize();
+    map.fitBounds(alertSnow.view === "us" ? usBounds : areaBounds, { padding: [16, 16] });
+    card.querySelectorAll("[data-snow-view]").forEach((btn) => {
+      const on = btn.dataset.snowView === alertSnow.view;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  };
+  card.querySelectorAll("[data-snow-view]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      alertSnow.view = btn.dataset.snowView;
+      applyView();
+    })
+  );
+  requestAnimationFrame(applyView);
 }
 
 function openAlertDetailModal() {
@@ -14830,7 +15220,8 @@ function openAlertDetailModal() {
       .map((a) => {
         const aSev = alertSeverityClass(a.severity);
         const effStr = a.effective ? formatCityTime(a.effective, timeFmt) : "Immediate";
-        const expStr = a.expires ? formatCityTime(a.expires, timeFmt) : "Until further notice";
+        const endIso = a.ends || a.expires;
+        const expStr = endIso ? formatCityTime(endIso, timeFmt) : "Until further notice";
         return `
           <article class="alert-detail-card ${aSev}">
             <div class="alert-detail-card-head">
@@ -14844,7 +15235,7 @@ function openAlertDetailModal() {
                 <span>${escapeHtml(effStr)}</span>
               </div>
               <div class="alert-time-box">
-                <span class="alert-time-label">Expires (Local)</span>
+                <span class="alert-time-label">Ends (Local)</span>
                 <span>${escapeHtml(expStr)}</span>
               </div>
             </div>
@@ -14864,6 +15255,7 @@ function openAlertDetailModal() {
 
   modal.hidden = false;
   syncModalBodyOpenState();
+  renderAlertSnowfall();
   const closeBtn = document.getElementById("alert-modal-close");
   if (closeBtn) closeBtn.focus();
 }
@@ -14873,6 +15265,8 @@ function closeAlertDetailModal() {
   const sheet = document.getElementById("alert-modal-sheet");
   if (modal) modal.hidden = true;
   if (sheet) sheet.style.transform = "";
+  alertSnow.reqId++;
+  teardownAlertSnowMap();
   syncModalBodyOpenState();
 }
 

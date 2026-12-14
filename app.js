@@ -1420,7 +1420,18 @@ const IS_LOCALHOST_DEV =
   typeof window !== "undefined" &&
   window.location.protocol === "http:" &&
   ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-const ZUS_API_HOST = IS_LOCALHOST_DEV ? ZUS_API_LAN_HOST : ZUS_API_HTTPS_HOST;
+const ZUS_API_LOCAL_OVERRIDE = (() => {
+  if (!IS_LOCALHOST_DEV || typeof window === "undefined") return "";
+  try {
+    const param = new URLSearchParams(window.location.search).get("api") || "";
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(param.trim())
+      ? param.trim().replace(/\/+$/, "")
+      : "";
+  } catch {
+    return "";
+  }
+})();
+const ZUS_API_HOST = ZUS_API_LOCAL_OVERRIDE || (IS_LOCALHOST_DEV ? ZUS_API_LAN_HOST : ZUS_API_HTTPS_HOST);
 const ZUS_API_BASE = `${ZUS_API_HOST}/api/v1`;
 
 const WEATHER_CACHE_TTL_MS = 3 * 60 * 1000;
@@ -4281,7 +4292,10 @@ function normalizeWeatherAlerts(rawList) {
         senderName: p.senderName ? String(p.senderName).trim() : "",
         areaDesc: p.areaDesc ? String(p.areaDesc).trim() : "",
         effective: p.effective || p.onset || p.sent || null,
-        expires: p.expires || p.ends || null,
+        onset: p.onset || null,
+        ends: p.ends || null,
+        bulletinExpires: p.bulletinExpires || p.expires || null,
+        expires: p.ends || p.expires || null,
         url: typeof p.url === "string" && p.url.startsWith("https://") ? p.url : null,
       };
     })
@@ -6543,14 +6557,306 @@ function renderWeatherAlertsBanner(alerts) {
   }
   const expiresEl = document.getElementById("alerts-banner-expires");
   if (expiresEl) {
-    expiresEl.textContent = primary.expires
-      ? `Until ${formatCityTime(primary.expires, {
+    const primaryEnd = primary.ends || primary.expires;
+    expiresEl.textContent = primaryEnd
+      ? `Until ${formatCityTime(primaryEnd, {
           weekday: "short",
           hour: "numeric",
           minute: "2-digit",
         })}`
       : primary.urgency || "";
   }
+}
+
+/* Winter Alert Snowfall Map — expected snowfall over the alert's own start/end window */
+const alertSnow = { map: null, reqId: 0, view: "area", payload: null, alert: null };
+const ALERT_SNOW_EVENT_RE = /winter|blizzard|snow|ice storm/i;
+
+function formatAlertSnowIn(inches) {
+  const v = Math.max(0, Number(inches) || 0);
+  return formatSnowAccum(v * 2.54) || (state.useImperial ? '0"' : "0 cm");
+}
+
+function formatAlertSnowRange(lo, hi) {
+  if (state.useImperial) {
+    const a = Math.round(lo);
+    const b = Math.round(hi);
+    return a === b ? formatAlertSnowIn(hi) : `${a}–${b}"`;
+  }
+  const a = Math.round(lo * 2.54);
+  const b = Math.round(hi * 2.54);
+  return a === b ? formatAlertSnowIn(hi) : `${a}–${b} cm`;
+}
+
+function alertSnowTime(iso) {
+  return formatCityTime(iso, { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(":00", "");
+}
+
+function teardownAlertSnowMap() {
+  if (alertSnow.map) {
+    alertSnow.map.remove();
+    alertSnow.map = null;
+  }
+}
+
+function pickAlertSnowEntry(payload, primary) {
+  const list = payload?.alerts || [];
+  if (!list.length) return null;
+  const primaryEvent = (primary?.event || "").toLowerCase();
+  return list.find((x) => (x.event || "").toLowerCase() === primaryEvent) || list[0];
+}
+
+const ALERT_SNOW_CONFIDENCE = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" };
+const ALERT_SNOW_NOTES = {
+  changeover: "Depends on when the rain changes to snow",
+  spread: "Forecasts disagree on how much falls",
+};
+const ALERT_SNOW_CHARACTER = { wet: "wet, heavy snow", typical: "typical snow", powder: "light, fluffy snow" };
+
+function formatAlertSnowPct(p) {
+  if (p < 5) return "<5%";
+  if (p > 95) return ">95%";
+  return `${p}%`;
+}
+
+function formatAlertLiquid(inches) {
+  const v = Math.max(0, Number(inches) || 0);
+  if (state.useImperial) return `${v < 0.1 ? v.toFixed(2) : v.toFixed(2).replace(/0$/, "")}"`;
+  const mm = v * 25.4;
+  return `${mm < 10 ? mm.toFixed(1) : Math.round(mm)} mm`;
+}
+
+function alertSnowLiquidHtml(liq) {
+  if (!liq || !(liq.totalIn > 0)) return "";
+  const rainPct = Math.round((liq.asRainMixIn / liq.totalIn) * 100);
+  const snowPct = 100 - rainPct;
+  const ratio = liq.snowRatio ? ` · about ${Math.round(liq.snowRatio)}:1` : "";
+  const character = ALERT_SNOW_CHARACTER[liq.character] ? `, ${ALERT_SNOW_CHARACTER[liq.character]}` : "";
+  return `
+    <div class="alert-snow-sub">Water in this storm <b>${escapeHtml(formatAlertLiquid(liq.totalIn))}</b></div>
+    <div class="alert-snow-liquid-bar" role="img" aria-label="${rainPct}% falls as rain or mix, ${snowPct}% as snow">
+      ${liq.asRainMixIn > 0 ? `<i class="is-rain" style="width:${rainPct}%"></i>` : ""}
+      ${liq.asSnowIn > 0 ? `<i class="is-snow" style="width:${snowPct}%"></i>` : ""}
+    </div>
+    <div class="alert-snow-liquid-legend">
+      ${liq.asRainMixIn > 0 ? `<span><i class="is-rain"></i>Rain or mix ${escapeHtml(formatAlertLiquid(liq.asRainMixIn))}</span>` : ""}
+      ${liq.asSnowIn > 0 ? `<span><i class="is-snow"></i>As snow ${escapeHtml(formatAlertLiquid(liq.asSnowIn))}${escapeHtml(ratio + character)}</span>` : ""}
+    </div>`;
+}
+
+async function renderAlertSnowfall() {
+  const card = document.getElementById("alert-snow-card");
+  if (!card) return;
+  const alerts = state.weather?.alerts || [];
+  const winterPrimary = alerts.find((a) => ALERT_SNOW_EVENT_RE.test(a.event || ""));
+  if (!winterPrimary || !state.location || typeof L === "undefined") {
+    teardownAlertSnowMap();
+    card.hidden = true;
+    return;
+  }
+
+  const reqId = ++alertSnow.reqId;
+  teardownAlertSnowMap();
+  card.hidden = false;
+  card.innerHTML = `
+    <div class="alert-snow-head"><div><div class="alert-snow-kicker">❄ EXPECTED SNOWFALL</div>
+    <div class="alert-snow-window">Loading snowfall forecast…</div></div></div>
+    <div class="alert-snow-map alert-snow-map--loading"></div>`;
+
+  const { latitude, longitude } = state.location;
+  let payload = null;
+  try {
+    const resp = await fetch(
+      `${ZUS_API_BASE}/snowfall/alerts?lat=${Number(latitude).toFixed(4)}&lon=${Number(longitude).toFixed(4)}`
+    );
+    payload = resp.ok ? await resp.json() : null;
+  } catch {
+    payload = null;
+  }
+  if (reqId !== alertSnow.reqId) return;
+  const entry = pickAlertSnowEntry(payload, winterPrimary);
+  if (!payload?.ready || !entry) {
+    card.hidden = true;
+    card.innerHTML = "";
+    return;
+  }
+  alertSnow.payload = payload;
+  alertSnow.alert = entry;
+  alertSnow.view = "area";
+
+  const w = entry.window;
+  const started = Date.now() >= Date.parse(w.start);
+  const windowLabel = started
+    ? `Through ${alertSnowTime(w.end)} · warning end`
+    : `${alertSnowTime(w.start)} → ${alertSnowTime(w.end)} · warning window`;
+
+  const legendLabels = payload.legend.map((b, i) => {
+    if (state.useImperial) return b.label;
+    if (i === 0) return "T";
+    const next = payload.legend[i + 1];
+    const lo = Math.round(b.minIn * 2.54);
+    return next ? `${lo}–${Math.round(next.minIn * 2.54)}` : `${lo}+`;
+  });
+
+  const city = state.location?.name || "your location";
+  const p = entry.point;
+  let youHtml = "";
+  if (p && p.inArea) {
+    const lowEnd = Math.min(p.lowIn, p.expectedIn);
+    const highEnd = Math.max(p.highIn, p.expectedIn);
+    const likelyLo = p.likelyLowIn ?? lowEnd;
+    const likelyHi = p.likelyHighIn ?? highEnd;
+    const max = Math.max(highEnd, 0.5);
+    const pct = (v) => Math.min(100, Math.max(0, (v / max) * 100));
+    const conf = ALERT_SNOW_CONFIDENCE[p.confidence];
+    const note = ALERT_SNOW_NOTES[p.uncertaintyNote];
+    const chances = (state.useImperial ? p.chancesIn : p.chancesCm) || [];
+    const unit = state.useImperial ? '"' : " cm";
+    youHtml = `
+      <div class="alert-snow-you">
+        <span class="alert-snow-big">${escapeHtml(formatAlertSnowIn(p.expectedIn))}</span>
+        <span class="alert-snow-you-label">expected in ${escapeHtml(city)} by ${escapeHtml(alertSnowTime(w.end))}</span>
+      </div>
+      <div class="alert-snow-likely">
+        <span>Likely <b>${escapeHtml(formatAlertSnowRange(likelyLo, likelyHi))}</b></span>
+        ${conf ? `<span class="alert-snow-conf alert-snow-conf--${escapeHtml(p.confidence)}">${conf}</span>` : ""}
+      </div>
+      ${note ? `<div class="alert-snow-note">${note}</div>` : ""}
+      <div class="alert-snow-range" role="img" aria-label="Likely ${escapeHtml(
+        formatAlertSnowRange(likelyLo, likelyHi)
+      )}, low end ${escapeHtml(formatAlertSnowIn(lowEnd))}, high end ${escapeHtml(formatAlertSnowIn(highEnd))}">
+        <div class="alert-snow-range-outer" style="left:${pct(lowEnd)}%;width:${Math.max(1.5, pct(highEnd) - pct(lowEnd))}%"></div>
+        <div class="alert-snow-range-fill" style="left:${pct(likelyLo)}%;width:${Math.max(1.5, pct(likelyHi) - pct(likelyLo))}%"></div>
+        <div class="alert-snow-range-dot" style="left:${pct(p.expectedIn)}%"></div>
+      </div>
+      <div class="alert-snow-range-labels">
+        <span>Low end ${escapeHtml(formatAlertSnowIn(lowEnd))}</span>
+        <span>High end ${escapeHtml(formatAlertSnowIn(highEnd))}</span>
+      </div>
+      ${
+        chances.length
+          ? `<div class="alert-snow-sub">Chance of at least</div>
+             <div class="alert-snow-chances">${chances
+               .map(
+                 (c) => `<div class="alert-snow-chance">
+                   <span class="alert-snow-chance-amt">${escapeHtml(String(c.threshold))}${unit}</span>
+                   <span class="alert-snow-chance-pct">${escapeHtml(formatAlertSnowPct(c.probability))}</span>
+                   <span class="alert-snow-chance-bar"><i style="width:${Math.max(2, c.probability)}%"></i></span>
+                 </div>`
+               )
+               .join("")}</div>`
+          : ""
+      }
+      ${alertSnowLiquidHtml(p.liquid)}
+      ${
+        p.fallenIn > 0.05
+          ? `<div class="alert-snow-split"><div>Fallen since start<b>${escapeHtml(formatAlertSnowIn(p.fallenIn))}</b></div>
+             <div>Still to come<b>${escapeHtml(formatAlertSnowIn(p.remainingIn))}</b></div></div>`
+          : ""
+      }`;
+  } else {
+    youHtml = `<div class="alert-snow-area">${escapeHtml(city)} is outside this alert's area.</div>`;
+  }
+  const s = entry.area;
+  const areaHtml = s
+    ? `<div class="alert-snow-area">Most of the alert area: <b>${escapeHtml(
+        formatAlertSnowRange(s.typicalLowIn, s.typicalHighIn)
+      )}</b>, locally up to <b>${escapeHtml(formatAlertSnowIn(s.maxIn))}</b>.</div>`
+    : "";
+  const notes = [`Forecast issued ${escapeHtml(alertSnowTime(payload.issuedAt))} · updates hourly`];
+  if (w.truncated) notes.push(`Forecast currently reaches ${escapeHtml(alertSnowTime(w.forecastEnd))}`);
+  if (w.startedBeforeForecast) notes.push("Snow that fell before this forecast isn't included");
+
+  card.innerHTML = `
+    <div class="alert-snow-head">
+      <div>
+        <div class="alert-snow-kicker">❄ EXPECTED SNOWFALL</div>
+        <div class="alert-snow-window">${escapeHtml(windowLabel)}</div>
+      </div>
+      <div class="alert-snow-seg" role="tablist" aria-label="Snowfall map view">
+        <button type="button" class="is-active" data-snow-view="area" role="tab" aria-selected="true">Alert area</button>
+        <button type="button" data-snow-view="us" role="tab" aria-selected="false">US</button>
+      </div>
+    </div>
+    <div class="alert-snow-map" id="alert-snow-map"></div>
+    <div class="alert-snow-legend">
+      ${payload.legend.map((b) => `<i style="background:${b.color}"></i>`).join("")}
+    </div>
+    <div class="alert-snow-legend alert-snow-legend--labels">
+      ${legendLabels.map((l) => `<span>${escapeHtml(l)}</span>`).join("")}
+    </div>
+    ${youHtml}
+    ${areaHtml}
+    ${p && p.inArea ? `<div class="alert-snow-foot">${p.source === "zuscast" ? "ZüsCast forecast for your location · map shows regional snowfall" : "Regional snowfall forecast"}</div>` : ""}
+    <div class="alert-snow-foot">${notes.join("<br>")}</div>`;
+
+  const mapEl = document.getElementById("alert-snow-map");
+  const map = L.map(mapEl, {
+    zoomControl: false,
+    attributionControl: true,
+    zoomSnap: 0.25,
+    scrollWheelZoom: false,
+    maxZoom: 10,
+    minZoom: 3,
+  });
+  alertSnow.map = map;
+  // A view must exist before vector layers (outline, pin) are added.
+  map.fitBounds(L.latLngBounds([entry.bbox[1], entry.bbox[0]], [entry.bbox[3], entry.bbox[2]]));
+  L.tileLayer(
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, zIndex: 1, attribution: "Esri, HERE, Garmin, © OpenStreetMap · NOAA" }
+  ).addTo(map);
+  L.tileLayer(entry.tileUrl, {
+    maxNativeZoom: payload.maxNativeZoom || 9,
+    maxZoom: 16,
+    opacity: payload.suggestedOpacity || 0.6,
+    zIndex: 200,
+    className: "alert-snow-tiles",
+  }).addTo(map);
+  L.tileLayer(
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, zIndex: 350, opacity: 0.95 }
+  ).addTo(map);
+  let outlineLayer = null;
+  if (entry.outline) {
+    outlineLayer = L.geoJSON(entry.outline, {
+      style: { color: "#fbbf24", weight: 2, fill: false, dashArray: "6 4", opacity: 0.95 },
+      interactive: false,
+    }).addTo(map);
+  }
+  L.circleMarker([latitude, longitude], {
+    radius: 6,
+    color: "#58c7ff",
+    weight: 3,
+    fillColor: "#ffffff",
+    fillOpacity: 1,
+  })
+    .bindTooltip(escapeHtml(city), { permanent: true, direction: "right", offset: [8, 0], className: "alert-snow-pin-label" })
+    .addTo(map);
+
+  const areaBounds = outlineLayer
+    ? outlineLayer.getBounds()
+    : L.latLngBounds([entry.bbox[1], entry.bbox[0]], [entry.bbox[3], entry.bbox[2]]);
+  const usBounds = L.latLngBounds(
+    [payload.conusBbox[1], payload.conusBbox[0]],
+    [payload.conusBbox[3], payload.conusBbox[2]]
+  );
+  const applyView = () => {
+    map.invalidateSize();
+    map.fitBounds(alertSnow.view === "us" ? usBounds : areaBounds, { padding: [16, 16] });
+    card.querySelectorAll("[data-snow-view]").forEach((btn) => {
+      const on = btn.dataset.snowView === alertSnow.view;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  };
+  card.querySelectorAll("[data-snow-view]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      alertSnow.view = btn.dataset.snowView;
+      applyView();
+    })
+  );
+  requestAnimationFrame(applyView);
 }
 
 function openAlertDetailModal() {
@@ -6604,7 +6910,8 @@ function openAlertDetailModal() {
       .map((a) => {
         const aSev = alertSeverityClass(a.severity);
         const effStr = a.effective ? formatCityTime(a.effective, timeFmt) : "Immediate";
-        const expStr = a.expires ? formatCityTime(a.expires, timeFmt) : "Until further notice";
+        const endIso = a.ends || a.expires;
+        const expStr = endIso ? formatCityTime(endIso, timeFmt) : "Until further notice";
         return `
           <article class="alert-detail-card ${aSev}">
             <div class="alert-detail-card-head">
@@ -6618,7 +6925,7 @@ function openAlertDetailModal() {
                 <span>${escapeHtml(effStr)}</span>
               </div>
               <div class="alert-time-box">
-                <span class="alert-time-label">Expires (Local)</span>
+                <span class="alert-time-label">Ends (Local)</span>
                 <span>${escapeHtml(expStr)}</span>
               </div>
             </div>
@@ -6638,6 +6945,7 @@ function openAlertDetailModal() {
 
   modal.hidden = false;
   syncModalBodyOpenState();
+  renderAlertSnowfall();
   const closeBtn = document.getElementById("alert-modal-close");
   if (closeBtn) closeBtn.focus();
 }
@@ -6647,6 +6955,8 @@ function closeAlertDetailModal() {
   const sheet = document.getElementById("alert-modal-sheet");
   if (modal) modal.hidden = true;
   if (sheet) sheet.style.transform = "";
+  alertSnow.reqId++;
+  teardownAlertSnowMap();
   syncModalBodyOpenState();
 }
 

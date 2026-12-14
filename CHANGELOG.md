@@ -2,6 +2,14 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.12.0] - 2026-12-13
+
+### Winter Alert Snowfall Maps & Forecast Ranges
+- **Expected Snowfall Card**: Winter weather alerts now open with a color-coded snowfall map for the alert's own start-to-end window, with the alert area outlined, your location pinned, and an Alert area / US toggle.
+- **Your-Location Forecast Range**: Shows the expected total, the likely range, low and high ends, and chance-of-at-least amounts, with a confidence level and the reason behind it.
+- **Water in This Storm**: Splits the storm's total water into rain or mix and snow, with the snow ratio and snow type.
+- **Alert End Times**: Alerts now show when the weather event ends rather than when the bulletin expires.
+
 ## [v1.10.1] - 2026-12-07
 
 ### Contact & Support Email Update (`privacy`, `support`, `terms`)
