@@ -3336,6 +3336,32 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
   );
 }
 
+.radar-phase-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+.radar-phase-legend[hidden] { display: none; }
+.radar-phase-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.92);
+}
+.radar-phase-bar {
+  display: inline-block;
+  width: 30px;
+  height: 5px;
+  border-radius: 9999px;
+}
+.radar-phase-bar.is-rain { background: linear-gradient(90deg, #34d399, #facc15, #ef4444); }
+.radar-phase-bar.is-mix { background: linear-gradient(90deg, #f9a8d4, #ec4899, #c026d3); }
+.radar-phase-bar.is-snow { background: linear-gradient(90deg, #bae6fd, #60b6ff, #2563eb); }
+
 /* Full-Width Dynamic 6-Tile Atmospheric Telemetry Bento Grid */
 .details-grid {
   display: grid;

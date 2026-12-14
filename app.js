@@ -1513,6 +1513,7 @@ const dopplerRadarMap = {
   allFrames: [],
   frames: [],
   modalHorizonHours: 2,
+  precipPhasePalette: true,
   currentIndex: 0,
   isPlaying: false,
   isScrubbing: false,
@@ -1888,11 +1889,11 @@ const dopplerRadarMap = {
     if (horizonPill) {
       horizonPill.addEventListener("click", (e) => {
         e.stopPropagation();
-        const nextHr = this.modalHorizonHours === 10 ? 2 : 10;
+        const nextHr = this.modalHorizonHours === 12 ? 2 : 12;
         this.modalHorizonHours = nextHr;
-        const isTen = nextHr === 10;
-        horizonPill.classList.toggle("is-ten", isTen);
-        horizonPill.setAttribute("aria-checked", String(isTen));
+        const isExtended = nextHr === 12;
+        horizonPill.classList.toggle("is-ten", isExtended);
+        horizonPill.setAttribute("aria-checked", String(isExtended));
         horizonPill.querySelectorAll(".radar-horizon-opt").forEach((opt) => {
           opt.classList.toggle("active", Number(opt.dataset.horizon) === nextHr);
         });
@@ -2993,7 +2994,7 @@ const dopplerRadarMap = {
             const imageData = ctx.getImageData(0, 0, 256, 256);
             const d = imageData.data;
             const decay = frame.isFuture
-              ? Math.max(0.78, 1.0 - (frame.offsetMinutes / 600.0) * 0.16)
+              ? Math.max(0.78, 1.0 - (frame.offsetMinutes / 720.0) * 0.16)
               : 1.0;
 
             if (frame.isRainViewer) {
@@ -3284,7 +3285,7 @@ const dopplerRadarMap = {
     const baseTs = liveFrame?.timestamp || Math.floor(Date.now() / 1000);
     const fallbackUrl =
       options.tileUrlTemplate ||
-      `${ZUS_API_BASE}/radar/tiles/latest/{z}/{x}/{y}.png?v=11`;
+      `${ZUS_API_BASE}/radar/tiles/latest/{z}/{x}/{y}.png?v=12`;
     const maxNativeZoom = options.maxNativeZoom || liveFrame?.maxNativeZoom || 8;
     const isRainViewer = Boolean(options.isRainViewer || liveFrame?.isRainViewer);
     const maxExistingOffset = Math.max(0, ...frames.map((f) => Number(f.offsetMinutes) || 0));
@@ -3313,6 +3314,10 @@ const dopplerRadarMap = {
           { offset: 540, label: "+9h" },
           { offset: 570, label: "+9h 30m" },
           { offset: 600, label: "+10h" },
+          { offset: 630, label: "+10h 30m" },
+          { offset: 660, label: "+11h" },
+          { offset: 690, label: "+11h 30m" },
+          { offset: 720, label: "+12h" },
         ]
       : [
           { offset: 15, label: "+15m" },
@@ -3338,7 +3343,7 @@ const dopplerRadarMap = {
           isRainViewer,
           maxNativeZoom,
           tileUrlTemplate: useTenHour
-            ? `${ZUS_API_BASE}/radar/tiles/nowcast_p${ft.offset}m/{z}/{x}/{y}.png?v=11`
+            ? `${ZUS_API_BASE}/radar/tiles/nowcast_p${ft.offset}m/{z}/{x}/{y}.png?v=12`
             : fallbackUrl,
         });
       }
@@ -3386,6 +3391,9 @@ const dopplerRadarMap = {
         if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
 
         if (packData && packData.inConus && packData.bounds && packData.images) {
+          if (typeof packData.precipPhasePalette === "boolean") {
+            this.precipPhasePalette = packData.precipPhasePalette;
+          }
           const decodedMap = {};
           const entries = Object.entries(packData.images);
           await Promise.all(
@@ -3409,6 +3417,9 @@ const dopplerRadarMap = {
         }
 
         if (data && Array.isArray(data.frames) && data.frames.length > 0) {
+          if (typeof data.precipPhasePalette === "boolean") {
+            this.precipPhasePalette = data.precipPhasePalette;
+          }
           const normalizedFrames = data.frames.map((f) => ({
             ...f,
             maxNativeZoom: 8,
@@ -3418,7 +3429,7 @@ const dopplerRadarMap = {
               f.tileUrlTemplate.startsWith("http://")
                 ? "https://" + f.tileUrlTemplate.slice("http://".length)
                 : f.tileUrlTemplate
-            ).replace(/\?v=\d+/, "?v=11"),
+            ).replace(/\?v=\d+/, "?v=12"),
           }));
           this.allFrames = this.ensureTwoHourNowcastFrames(normalizedFrames, {
             maxNativeZoom: 8,
@@ -3435,7 +3446,7 @@ const dopplerRadarMap = {
 
     if (syncSeq !== this._syncSeqId || externalSignal?.aborted) return null;
 
-    // 2. HTTPS 1km CONUS Züs Tile Fallback (-45m to +10h)
+    // 2. HTTPS 1km CONUS Züs Tile Fallback (-45m to +12h)
     if (inConus) {
       const nowSec = Math.floor(Math.floor(Date.now() / 1000) / 120) * 120;
       const steps = [
@@ -3467,6 +3478,10 @@ const dopplerRadarMap = {
         { id: "nowcast_p540m", offset: 540, label: "+9h", future: true },
         { id: "nowcast_p570m", offset: 570, label: "+9h 30m", future: true },
         { id: "nowcast_p600m", offset: 600, label: "+10h", future: true },
+        { id: "nowcast_p630m", offset: 630, label: "+10h 30m", future: true },
+        { id: "nowcast_p660m", offset: 660, label: "+11h", future: true },
+        { id: "nowcast_p690m", offset: 690, label: "+11h 30m", future: true },
+        { id: "nowcast_p720m", offset: 720, label: "+12h", future: true },
       ];
 
       this.allFrames = steps.map((s) => ({
@@ -3477,7 +3492,7 @@ const dopplerRadarMap = {
         isFuture: s.future,
         useZusCanvasLut: false,
         maxNativeZoom: 8,
-        tileUrlTemplate: `${ZUS_API_BASE}/radar/tiles/${s.id}/{z}/{x}/{y}.png?v=11`,
+        tileUrlTemplate: `${ZUS_API_BASE}/radar/tiles/${s.id}/{z}/{x}/{y}.png?v=12`,
       }));
 
       const httpsTel = await this.sampleHttpsNexradTelemetry(lat, lon);
@@ -3824,7 +3839,15 @@ const dopplerRadarMap = {
       const maxFutureMin = Math.max(0, ...this.frames.map((f) => Number(f.offsetMinutes) || 0));
       ticksEl.classList.toggle("is-ten-hour", maxFutureMin >= 240);
       const targets =
-        maxFutureMin >= 240
+        maxFutureMin >= 660
+          ? [
+              { min: -45, label: "-45m" },
+              { min: 0, label: "LIVE" },
+              { min: 180, label: "+3h" },
+              { min: 360, label: "+6h" },
+              { min: 720, label: "+12h" },
+            ]
+          : maxFutureMin >= 240
           ? [
               { min: -45, label: "-45m" },
               { min: 0, label: "LIVE" },
@@ -4165,6 +4188,8 @@ const dopplerRadarMap = {
     const peakEl = document.getElementById("radar-stat-peak");
     const echoEl = document.getElementById("radar-stat-echo");
     const legBarEl = document.getElementById("radar-legend-bar");
+    const legLabelsEl = document.getElementById("radar-legend-labels");
+    const legPhaseEl = document.getElementById("radar-phase-legend");
     const legMinEl = document.getElementById("radar-legend-min");
     const legMaxEl = document.getElementById("radar-legend-max");
     const minSummaryEl = document.getElementById("radar-hud-min-summary");
@@ -4173,7 +4198,13 @@ const dopplerRadarMap = {
     if (vecRowEl) vecRowEl.setAttribute("hidden", "");
 
     const isWindMode = this.layerMode === "wind" || this.layerMode === "both";
-    if (legBarEl) legBarEl.classList.toggle("is-wind", isWindMode);
+    const showPhaseLegend = !isWindMode && Boolean(this.precipPhasePalette);
+    if (legPhaseEl) legPhaseEl.hidden = !showPhaseLegend;
+    if (legBarEl) {
+      legBarEl.hidden = showPhaseLegend;
+      legBarEl.classList.toggle("is-wind", isWindMode);
+    }
+    if (legLabelsEl) legLabelsEl.hidden = showPhaseLegend;
     if (legMinEl) {
       legMinEl.textContent = isWindMode
         ? state.useImperial

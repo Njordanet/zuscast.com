@@ -2,6 +2,13 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.13.0] - 2026-12-13
+
+### 12-Hour Rain/Mix/Snow Radar & Snowfall Map Clarity
+- **12-Hour Future Radar**: Extended the expanded radar horizon toggle from 10 hours to 12 hours.
+- **Rain, Mix, and Snow Legend**: Updated the radar map legend to display Rain, Mix, and Snow color ramps matching the updated radar imagery.
+- **Snowfall Map Clarity**: Added an inline explanation note when your local snowfall forecast differs from the regional map at your pin, alongside higher-contrast winter accumulation colors.
+
 ## [v1.12.0] - 2026-12-13
 
 ### Winter Alert Snowfall Maps & Forecast Ranges
