@@ -2,6 +2,12 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.13.2] - 2026-12-20
+
+### ZüsCast Now on the App Store
+- **App Store Link**: The footer badge now links directly to the ZüsCast listing on the iOS App Store.
+- **Safari App Banner**: iPhone visitors in Safari see a banner to open or download the ZüsCast app.
+
 ## [v1.13.1] - 2026-12-14
 
 ### Consistent Wintry Mix & 24h Precipitation Details

@@ -6514,6 +6514,14 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
   color: #7dd3fc;
   background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.28);
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.footer-store-badge:hover,
+.footer-store-badge:focus-visible {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
 }
 
 /* Search Dropdown Pinned Chips */
