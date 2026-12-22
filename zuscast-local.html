@@ -19,7 +19,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="zus-build-version" content="v1.13.2" />
+  <meta name="zus-build-version" content="v1.14.0" />
   <title>ZüsCast — Hyperlocal Weather &amp; Down-to-the-Minute Nowcast</title>
   <meta name="description" content="ZüsCast (zuscast.com) — Hyperlocal, down-to-the-minute weather intelligence with Liquid Glass aesthetics." />
   <meta name="theme-color" content="#1d63b8" id="theme-color-meta" />
@@ -2061,31 +2061,30 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
 }
 
 .daily-snow-badge,
-.daily-sleet-badge {
+.daily-sleet-badge,
+.daily-rain-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.65rem;
+  gap: 2px;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  margin-top: 1px;
   white-space: nowrap;
 }
 
 .daily-snow-badge {
-  background: rgba(125, 211, 252, 0.18);
   color: #bae6fd;
-  border: 1px solid rgba(125, 211, 252, 0.38);
 }
 
 .daily-sleet-badge {
-  background: rgba(192, 132, 252, 0.2);
   color: #e9d5ff;
-  border: 1px solid rgba(192, 132, 252, 0.38);
+}
+
+.daily-rain-badge {
+  color: #7dd3fc;
 }
 
 /* Scaled Floating Temperature Spectrum Bar */
@@ -7936,7 +7935,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
       <div class="footer-right-controls">
         <a href="https://zuscast.com/privacy" class="footer-legal-link">Privacy</a>
         <a href="https://zuscast.com/terms" class="footer-legal-link">Terms</a>
-        <span class="footer-version-badge" id="footer-version-badge">v1.13.2</span>
+        <span class="footer-version-badge" id="footer-version-badge">v1.14.0</span>
         <a href="https://apps.apple.com/app/id6832291730" class="footer-store-badge" target="_blank" rel="noopener" title="Download ZüsCast on the App Store">Download on the App Store</a>
         <div id="last-updated">Live Telemetry</div>
         <button type="button" id="unit-toggle-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Toggle Imperial / Metric units">
@@ -9464,6 +9463,20 @@ function formatSnowAccum(accumCm) {
   }
   if (cm < 0.25) return null;
   return `${cm >= 10 ? Math.round(cm) : cm.toFixed(1)} cm`;
+}
+
+function formatRainAccum(precipMm) {
+  if (precipMm === null || precipMm === undefined || Number.isNaN(Number(precipMm))) return null;
+  const mm = Number(precipMm);
+  if (mm <= 0) return null;
+  const u = state.settings?.precipUnit || (state.useImperial ? "in" : "mm");
+  if (u === "in") {
+    const inches = mm / 25.4;
+    if (inches < 0.05) return null;
+    return `${inches >= 10 ? inches.toFixed(1) : inches.toFixed(2)}"`;
+  }
+  if (mm < 1.0) return null;
+  return `${mm >= 10 ? Math.round(mm) : mm.toFixed(1)} mm`;
 }
 
 function humidexComfortTier(humidexVal) {
@@ -13731,6 +13744,27 @@ function parseWeatherData(
       ? new Date(Date.UTC(Number(dkMatch[1]), Number(dkMatch[2]) - 1, Number(dkMatch[3]), 12, 0, 0))
       : new Date();
 
+    const remainingTodayHours =
+      i === 0 ? hourly.filter((pt) => pt.dateKey === dayKey) : [];
+    const remainingSnowAccumulationCm =
+      i === 0 && snowAccumulationCm > 0 && remainingTodayHours.length > 0
+        ? Math.round(
+            Math.min(
+              snowAccumulationCm,
+              remainingTodayHours.reduce((sum, pt) => sum + (pt.snowAccumulationCm || 0), 0)
+            ) * 100
+          ) / 100
+        : undefined;
+    const remainingPrecipMm =
+      i === 0 && dayPsum > 0 && remainingTodayHours.length > 0
+        ? Math.round(
+            Math.min(
+              dayPsum,
+              remainingTodayHours.reduce((sum, pt) => sum + (pt.precipMm || 0), 0)
+            ) * 100
+          ) / 100
+        : undefined;
+
     daily.push({
       date: dayUtcNoon,
       dateKey: dayKey,
@@ -13742,6 +13776,8 @@ function parseWeatherData(
       precipSumMm: dayPsum,
       precipType,
       snowAccumulationCm,
+      remainingSnowAccumulationCm,
+      remainingPrecipMm,
       snowToLiquidRatio: Number(zd?.snowToLiquidRatio ?? 10),
       uvMax: Number(zd?.uvIndexMax ?? d.uv_index_max?.[i] ?? 5),
       windMax: Number(zd?.windSpeedMax ?? d.wind_speed_10m_max?.[i] ?? 10),
@@ -16672,12 +16708,22 @@ function renderDailyForecast(daily) {
     const gradLeftPct = -(leftPct / widthPct) * 100;
     const precipPct = Math.round(dItem.precipProb ?? 0);
 
-    let snowBadgeHtml = "";
+    const meetsPopGate = idx === 0 ? precipPct >= 20 : precipPct >= 25;
+    let precipBadgeHtml = "";
     const accumFormatted = formatSnowAccum(dItem.snowAccumulationCm);
-    const showSnowBadge = accumFormatted && (idx === 0 ? precipPct >= 20 : precipPct >= 25);
+    const showSnowBadge = Boolean(accumFormatted && meetsPopGate);
+    const rainFormatted =
+      !showSnowBadge &&
+      meetsPopGate &&
+      dItem.precipType !== "snow" &&
+      dItem.precipType !== "sleet"
+        ? formatRainAccum(dItem.precipSumMm)
+        : null;
     if (showSnowBadge) {
       const badgeCls = dItem.precipType === "sleet" ? "daily-sleet-badge" : "daily-snow-badge";
-      snowBadgeHtml = `<span class="${badgeCls}">${accumFormatted}</span>`;
+      precipBadgeHtml = `<span class="${badgeCls}">❄️ ${accumFormatted}</span>`;
+    } else if (rainFormatted) {
+      precipBadgeHtml = `<span class="daily-rain-badge">💧 ${rainFormatted}</span>`;
     }
 
     let todayDotHtml = "";
@@ -16697,10 +16743,53 @@ function renderDailyForecast(daily) {
     const wrapper = document.createElement("div");
     wrapper.className = "day-accordion";
 
+    let precipNarrative = "";
+    if (showSnowBadge) {
+      const remSnowCm = idx === 0 ? dItem.remainingSnowAccumulationCm : undefined;
+      if (
+        idx === 0 &&
+        remSnowCm !== undefined &&
+        (dItem.snowAccumulationCm ?? 0) - remSnowCm >= 0.25
+      ) {
+        const remSnowStr = formatSnowAccum(remSnowCm);
+        if (remSnowStr) {
+          precipNarrative =
+            remSnowStr !== accumFormatted
+              ? ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted} today (~${remSnowStr} remaining).`
+              : ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted}.`;
+        } else {
+          precipNarrative = ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted} today (mostly already fallen).`;
+        }
+      } else {
+        precipNarrative = ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted}.`;
+      }
+    } else if (rainFormatted) {
+      const remRainMm = idx === 0 ? dItem.remainingPrecipMm : undefined;
+      const precipU = state.settings?.precipUnit || (state.useImperial ? "in" : "mm");
+      const rainThresholdMm = precipU === "in" ? 1.27 : 1.0;
+      if (
+        idx === 0 &&
+        remRainMm !== undefined &&
+        (dItem.precipSumMm ?? 0) - remRainMm >= rainThresholdMm
+      ) {
+        const remRainStr = formatRainAccum(remRainMm);
+        if (remRainStr) {
+          precipNarrative =
+            remRainStr !== rainFormatted
+              ? ` Expected rainfall: ${rainFormatted} today (~${remRainStr} remaining).`
+              : ` Expected rainfall: ${rainFormatted}.`;
+        } else {
+          precipNarrative = ` Expected rainfall: ${rainFormatted} today (mostly already fallen).`;
+        }
+      } else {
+        precipNarrative = ` Expected rainfall: ${rainFormatted}.`;
+      }
+    }
+
     const dayNarrative = `${cond.label} throughout the day. High of ${formatTemp(
       dItem.tempMax,
       true
-    )} and overnight low of ${formatTemp(dItem.tempMin, true)}.`;
+    )} and overnight low of ${formatTemp(dItem.tempMin, true)}.${precipNarrative}`;
 
     const activeDayMode = state.dailyModes[idx] || "temp";
     const activeDayPill =
@@ -16713,7 +16802,7 @@ function renderDailyForecast(daily) {
         <div class="daily-day-col">
           <span class="daily-day">${dayName}</span>
           <span class="daily-precip${precipPct === 0 ? " is-zero" : ""}">${precipPct}%</span>
-          ${snowBadgeHtml}
+          ${precipBadgeHtml}
         </div>
         <div class="daily-icon">${getWeatherSVG(cond.icon)}</div>
         <div class="daily-scale-lane">

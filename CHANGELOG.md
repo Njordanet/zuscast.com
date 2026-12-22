@@ -2,6 +2,13 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.14.0] - 2026-12-22
+
+### Daily Rainfall Totals in 10-Day Forecast
+- **10-Day Rainfall Totals**: Rainy days now display expected daily rainfall directly beneath the precipitation percentage with a clean droplet indicator, matching snowfall totals.
+- **Snow Priority & Unit Support**: Snow and sleet totals take priority on wintry days, while rainfall totals automatically follow your Imperial (`"`) or Metric (`mm`) precipitation unit setting.
+- **Expanded Day Drawer Context**: Opening a rainy day in the 10-Day Forecast now includes daily rainfall totals in the summary narrative, including remaining expected rain for Today.
+
 ## [v1.13.2] - 2026-12-20
 
 ### ZüsCast Now on the App Store

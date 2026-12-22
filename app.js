@@ -1109,6 +1109,20 @@ function formatSnowAccum(accumCm) {
   return `${cm >= 10 ? Math.round(cm) : cm.toFixed(1)} cm`;
 }
 
+function formatRainAccum(precipMm) {
+  if (precipMm === null || precipMm === undefined || Number.isNaN(Number(precipMm))) return null;
+  const mm = Number(precipMm);
+  if (mm <= 0) return null;
+  const u = state.settings?.precipUnit || (state.useImperial ? "in" : "mm");
+  if (u === "in") {
+    const inches = mm / 25.4;
+    if (inches < 0.05) return null;
+    return `${inches >= 10 ? inches.toFixed(1) : inches.toFixed(2)}"`;
+  }
+  if (mm < 1.0) return null;
+  return `${mm >= 10 ? Math.round(mm) : mm.toFixed(1)} mm`;
+}
+
 function humidexComfortTier(humidexVal) {
   const h = Math.round(Number(humidexVal ?? 0));
   if (h < 20) {
@@ -5374,6 +5388,27 @@ function parseWeatherData(
       ? new Date(Date.UTC(Number(dkMatch[1]), Number(dkMatch[2]) - 1, Number(dkMatch[3]), 12, 0, 0))
       : new Date();
 
+    const remainingTodayHours =
+      i === 0 ? hourly.filter((pt) => pt.dateKey === dayKey) : [];
+    const remainingSnowAccumulationCm =
+      i === 0 && snowAccumulationCm > 0 && remainingTodayHours.length > 0
+        ? Math.round(
+            Math.min(
+              snowAccumulationCm,
+              remainingTodayHours.reduce((sum, pt) => sum + (pt.snowAccumulationCm || 0), 0)
+            ) * 100
+          ) / 100
+        : undefined;
+    const remainingPrecipMm =
+      i === 0 && dayPsum > 0 && remainingTodayHours.length > 0
+        ? Math.round(
+            Math.min(
+              dayPsum,
+              remainingTodayHours.reduce((sum, pt) => sum + (pt.precipMm || 0), 0)
+            ) * 100
+          ) / 100
+        : undefined;
+
     daily.push({
       date: dayUtcNoon,
       dateKey: dayKey,
@@ -5385,6 +5420,8 @@ function parseWeatherData(
       precipSumMm: dayPsum,
       precipType,
       snowAccumulationCm,
+      remainingSnowAccumulationCm,
+      remainingPrecipMm,
       snowToLiquidRatio: Number(zd?.snowToLiquidRatio ?? 10),
       uvMax: Number(zd?.uvIndexMax ?? d.uv_index_max?.[i] ?? 5),
       windMax: Number(zd?.windSpeedMax ?? d.wind_speed_10m_max?.[i] ?? 10),
@@ -8315,12 +8352,22 @@ function renderDailyForecast(daily) {
     const gradLeftPct = -(leftPct / widthPct) * 100;
     const precipPct = Math.round(dItem.precipProb ?? 0);
 
-    let snowBadgeHtml = "";
+    const meetsPopGate = idx === 0 ? precipPct >= 20 : precipPct >= 25;
+    let precipBadgeHtml = "";
     const accumFormatted = formatSnowAccum(dItem.snowAccumulationCm);
-    const showSnowBadge = accumFormatted && (idx === 0 ? precipPct >= 20 : precipPct >= 25);
+    const showSnowBadge = Boolean(accumFormatted && meetsPopGate);
+    const rainFormatted =
+      !showSnowBadge &&
+      meetsPopGate &&
+      dItem.precipType !== "snow" &&
+      dItem.precipType !== "sleet"
+        ? formatRainAccum(dItem.precipSumMm)
+        : null;
     if (showSnowBadge) {
       const badgeCls = dItem.precipType === "sleet" ? "daily-sleet-badge" : "daily-snow-badge";
-      snowBadgeHtml = `<span class="${badgeCls}">${accumFormatted}</span>`;
+      precipBadgeHtml = `<span class="${badgeCls}">❄️ ${accumFormatted}</span>`;
+    } else if (rainFormatted) {
+      precipBadgeHtml = `<span class="daily-rain-badge">💧 ${rainFormatted}</span>`;
     }
 
     let todayDotHtml = "";
@@ -8340,10 +8387,53 @@ function renderDailyForecast(daily) {
     const wrapper = document.createElement("div");
     wrapper.className = "day-accordion";
 
+    let precipNarrative = "";
+    if (showSnowBadge) {
+      const remSnowCm = idx === 0 ? dItem.remainingSnowAccumulationCm : undefined;
+      if (
+        idx === 0 &&
+        remSnowCm !== undefined &&
+        (dItem.snowAccumulationCm ?? 0) - remSnowCm >= 0.25
+      ) {
+        const remSnowStr = formatSnowAccum(remSnowCm);
+        if (remSnowStr) {
+          precipNarrative =
+            remSnowStr !== accumFormatted
+              ? ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted} today (~${remSnowStr} remaining).`
+              : ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted}.`;
+        } else {
+          precipNarrative = ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted} today (mostly already fallen).`;
+        }
+      } else {
+        precipNarrative = ` Expected ${dItem.precipType || "snow"} accumulation: ${accumFormatted}.`;
+      }
+    } else if (rainFormatted) {
+      const remRainMm = idx === 0 ? dItem.remainingPrecipMm : undefined;
+      const precipU = state.settings?.precipUnit || (state.useImperial ? "in" : "mm");
+      const rainThresholdMm = precipU === "in" ? 1.27 : 1.0;
+      if (
+        idx === 0 &&
+        remRainMm !== undefined &&
+        (dItem.precipSumMm ?? 0) - remRainMm >= rainThresholdMm
+      ) {
+        const remRainStr = formatRainAccum(remRainMm);
+        if (remRainStr) {
+          precipNarrative =
+            remRainStr !== rainFormatted
+              ? ` Expected rainfall: ${rainFormatted} today (~${remRainStr} remaining).`
+              : ` Expected rainfall: ${rainFormatted}.`;
+        } else {
+          precipNarrative = ` Expected rainfall: ${rainFormatted} today (mostly already fallen).`;
+        }
+      } else {
+        precipNarrative = ` Expected rainfall: ${rainFormatted}.`;
+      }
+    }
+
     const dayNarrative = `${cond.label} throughout the day. High of ${formatTemp(
       dItem.tempMax,
       true
-    )} and overnight low of ${formatTemp(dItem.tempMin, true)}.`;
+    )} and overnight low of ${formatTemp(dItem.tempMin, true)}.${precipNarrative}`;
 
     const activeDayMode = state.dailyModes[idx] || "temp";
     const activeDayPill =
@@ -8356,7 +8446,7 @@ function renderDailyForecast(daily) {
         <div class="daily-day-col">
           <span class="daily-day">${dayName}</span>
           <span class="daily-precip${precipPct === 0 ? " is-zero" : ""}">${precipPct}%</span>
-          ${snowBadgeHtml}
+          ${precipBadgeHtml}
         </div>
         <div class="daily-icon">${getWeatherSVG(cond.icon)}</div>
         <div class="daily-scale-lane">

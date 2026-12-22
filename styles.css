@@ -1959,31 +1959,30 @@ body.tiles-entering .site-footer { animation-delay: 0.42s; }
 }
 
 .daily-snow-badge,
-.daily-sleet-badge {
+.daily-sleet-badge,
+.daily-rain-badge {
   display: inline-flex;
   align-items: center;
-  font-size: 0.65rem;
+  gap: 2px;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  margin-top: 1px;
   white-space: nowrap;
 }
 
 .daily-snow-badge {
-  background: rgba(125, 211, 252, 0.18);
   color: #bae6fd;
-  border: 1px solid rgba(125, 211, 252, 0.38);
 }
 
 .daily-sleet-badge {
-  background: rgba(192, 132, 252, 0.2);
   color: #e9d5ff;
-  border: 1px solid rgba(192, 132, 252, 0.38);
+}
+
+.daily-rain-badge {
+  color: #7dd3fc;
 }
 
 /* Scaled Floating Temperature Spectrum Bar */
