@@ -2,6 +2,13 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.15.0] - 2026-12-24
+
+### Richer Moon Tile
+- **Accurate Moon Times**: The moon tile now shows moonrise or moonset for your location, and says so on nights when the moon doesn't rise.
+- **Supermoon & Eclipse Badges**: A gold badge appears on supermoon nights and when a lunar eclipse is visible from your location.
+- **New Moon Details**: Tap the tile to see the moon's path across the sky, where to look now, its distance from Earth drawn to scale, expected clouds, and the next full moon, new moon and total lunar eclipse.
+
 ## [v1.14.0] - 2026-12-22
 
 ### Daily Rainfall Totals in 10-Day Forecast

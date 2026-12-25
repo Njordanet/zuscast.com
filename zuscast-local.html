@@ -19,7 +19,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="zus-build-version" content="v1.14.0" />
+  <meta name="zus-build-version" content="v1.15.0" />
   <title>ZüsCast — Hyperlocal Weather &amp; Down-to-the-Minute Nowcast</title>
   <meta name="description" content="ZüsCast (zuscast.com) — Hyperlocal, down-to-the-minute weather intelligence with Liquid Glass aesthetics." />
   <meta name="theme-color" content="#1d63b8" id="theme-color-meta" />
@@ -7250,6 +7250,100 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
   }
 }
 
+/* Moon tile and detail sheet */
+.pill-gold {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+}
+
+.detail-card.moon-event {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.tile-modal-primary.moon-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5rem;
+}
+
+.moon-hero svg {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.tile-modal-badge.moon-gold-badge {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.38);
+}
+
+.hourly-chart-scroll.tile-modal-chart-scroll.moon-sky-chart {
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.moon-sky-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.moon-sky-chart text {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: rgba(214, 226, 240, 0.86);
+}
+
+.moon-sky-chart .moon-grid {
+  stroke: rgba(255, 255, 255, 0.13);
+  stroke-dasharray: 3 4;
+}
+
+.moon-sky-chart .moon-ruler {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.28);
+}
+
+.moon-sky-chart .moon-value {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #f8fafc;
+}
+
+.moon-sky-chart .moon-distance:not(:first-child) {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.moon-sky-chart .moon-distance svg {
+  margin-top: 12px;
+}
+
+.tile-modal-chart-header[hidden] {
+  display: none;
+}
+
+.moon-sky-chart .moon-now-line {
+  stroke: #58c7ff;
+  stroke-dasharray: 2 3;
+}
+
+.moon-sky-chart .moon-now-dot {
+  fill: #fff;
+  stroke: #58c7ff;
+  stroke-width: 2.5;
+}
+
+.moon-sky-chart .moon-now-label {
+  fill: #58c7ff;
+}
+
   </style>
 </head>
 <body class="is-loading">
@@ -7935,7 +8029,7 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
       <div class="footer-right-controls">
         <a href="https://zuscast.com/privacy" class="footer-legal-link">Privacy</a>
         <a href="https://zuscast.com/terms" class="footer-legal-link">Terms</a>
-        <span class="footer-version-badge" id="footer-version-badge">v1.14.0</span>
+        <span class="footer-version-badge" id="footer-version-badge">v1.15.0</span>
         <a href="https://apps.apple.com/app/id6832291730" class="footer-store-badge" target="_blank" rel="noopener" title="Download ZüsCast on the App Store">Download on the App Store</a>
         <div id="last-updated">Live Telemetry</div>
         <button type="button" id="unit-toggle-btn" class="liquid-glass-pill footer-unit-pill" aria-label="Toggle Imperial / Metric units">
@@ -9077,9 +9171,299 @@ function calcLunarMetrics(nowMs = Date.now()) {
   else if (phaseFrac < 0.47) phaseName = "Waxing Gibbous";
   else if (phaseFrac < 0.53) phaseName = "Full Moon";
   else if (phaseFrac < 0.72) phaseName = "Waning Gibbous";
-  else if (phaseFrac < 0.78) phaseName = "Last Quarter";
+  else if (phaseFrac < 0.78) phaseName = "Third Quarter";
   else phaseName = "Waning Crescent";
-  return { illuminationPct, ageDays, daysToFullMoon, phaseName };
+  return { illuminationPct, ageDays, daysToFullMoon, phaseName, phaseFraction: phaseFrac };
+}
+
+/* ---- Moon helpers ---- */
+const MOON_MAX_AGE_MS = 24 * 3600000;
+const MOON_DIRECTION_MAX_AGE_MS = 45 * 60000;
+const MOON_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Times carry the place's own offset: show the wall clock as written, never the device's zone.
+function moonClock(iso) {
+  const m = /T(\d\d):(\d\d)/.exec(iso || "");
+  if (!m) return "--";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+function moonDate(iso, withYear = false) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || "");
+  if (!m) return "--";
+  return `${MOON_MONTHS[m[2] - 1]} ${Number(m[3])}${withYear ? `, ${m[1]}` : ""}`;
+}
+
+// Calendar days from the place's current date to the date written in `iso`.
+function moonDaysUntil(iso, nowMs, offsetIso) {
+  const o = /([+-])(\d\d):(\d\d)$/.exec(offsetIso || "");
+  const offsetMs = o ? (o[1] === "-" ? -1 : 1) * (o[2] * 60 + Number(o[3])) * 60000 : 0;
+  const today = Math.floor((nowMs + offsetMs) / 86400000);
+  return Math.round(Date.parse(`${String(iso).slice(0, 10)}T00:00:00Z`) / 86400000) - today;
+}
+
+function moonAltitudeAt(path, ms) {
+  const pts = (path || []).map((p) => [Date.parse(p.time), Number(p.altitude)]);
+  if (!pts.length) return 0;
+  if (ms <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [t0, a0] = pts[i - 1];
+    const [t1, a1] = pts[i];
+    if (ms <= t1) return a0 + ((a1 - a0) * (ms - t0)) / (t1 - t0 || 1);
+  }
+  return pts[pts.length - 1][1];
+}
+
+// Everything the moon UI shows, derived for `nowMs`. `moon` is null when there is no current data.
+function getMoonView(w, nowMs = Date.now()) {
+  const moon = w?.moon;
+  const computedMs = Date.parse(moon?.computedAt);
+  const pass = moon?.skyPass || null;
+  const usable =
+    Number.isFinite(computedMs) &&
+    nowMs - computedMs <= MOON_MAX_AGE_MS &&
+    Boolean(moon.phaseName && moon.nextFullMoon?.time) &&
+    !(pass && nowMs >= Date.parse(pass.set));
+  if (!usable) {
+    const lun = calcLunarMetrics(nowMs);
+    return {
+      moon: null,
+      name: lun.phaseName,
+      illum: lun.illuminationPct,
+      phaseFraction: lun.phaseFraction,
+      daysToFull: lun.daysToFullMoon,
+    };
+  }
+  const up = pass ? Date.parse(pass.rise) <= nowMs : moon.status === "always_up";
+  const eclipse =
+    moon.eclipseTonight && nowMs < Date.parse(moon.eclipseTonight.visibleUntil) ? moon.eclipseTonight : null;
+  return {
+    moon,
+    nowMs,
+    name: moon.phaseName,
+    illum: Math.round(Number(moon.illumination)),
+    phaseFraction: Number(moon.phaseFraction),
+    southern: Boolean(moon.southernSky),
+    daysToFull: moonDaysUntil(moon.nextFullMoon.time, nowMs, moon.computedAt),
+    pass,
+    up,
+    fresh: up && nowMs - computedMs < MOON_DIRECTION_MAX_AGE_MS,
+    eclipse,
+    event: eclipse ? "Eclipse tonight" : moon.isSupermoon ? "Supermoon" : null,
+  };
+}
+
+function moonCaption(v) {
+  const { moon, pass, nowMs } = v;
+  if (!moon) return `Next full moon in ${v.daysToFull} days`;
+  if (v.eclipse) {
+    if (!v.eclipse.peakVisible) return `Visible from ${moonClock(v.eclipse.visibleFrom)}`;
+    return `${v.eclipse.kind === "total" ? "Total" : "Peak"} at ${moonClock(v.eclipse.peak)}`;
+  }
+  if (moon.status === "always_up") return "Up all day and night";
+  if (moon.status === "always_down") {
+    return `${moon.nextRise ? "Not up" : "Below the horizon"}${moon.nextRise ? ` until ${moonDate(moon.nextRise)}` : ""}`;
+  }
+  const full =
+    v.name === "Full Moon"
+      ? `${v.illum}% lit`
+      : v.daysToFull <= 0
+      ? "Full tonight"
+      : v.daysToFull === 1
+      ? "Full tomorrow"
+      : `Full in ${v.daysToFull}d`;
+  if (!pass) return moon.nextRise ? `Rises ${moonClock(moon.nextRise)} • ${full}` : full;
+  if (v.up) return `Sets ${moonClock(pass.set)} • ${full}`;
+  const roseToday = moon.todayRise && moonDaysUntil(moon.todayRise, nowMs, moon.computedAt) === 0;
+  if (!roseToday && moonDaysUntil(pass.rise, nowMs, moon.computedAt) > 0) {
+    return `No moonrise until ${moonClock(pass.rise)}`;
+  }
+  return `Rises ${moonClock(pass.rise)} • ${full}`;
+}
+
+function moonNarrative(v) {
+  const { moon, pass, nowMs } = v;
+  if (!moon) return `${v.name}, ${v.illum}% lit. Next full moon in about ${v.daysToFull} days.`;
+  const sinceFull = nowMs - Date.parse(moon.lastFullMoon?.time);
+  let text;
+  if (v.eclipse) {
+    text = `A ${v.eclipse.kind} lunar eclipse is visible here tonight from ${moonClock(v.eclipse.visibleFrom)} to ${moonClock(v.eclipse.visibleUntil)}.`;
+  } else if (moon.isSupermoon) {
+    const pct = moon.currentFullMoon?.widerThanSmallestPct;
+    text = pct
+      ? `A supermoon: this full moon looks about ${pct}% wider than the smallest of the year.`
+      : "A supermoon: this full moon looks larger than usual.";
+  } else if (v.name !== "Full Moon" && sinceFull >= 0 && sinceFull <= 48 * 3600000) {
+    text = `Just past full${moon.lastFullMoon.isClosestOfYear ? ", after the closest full moon of the year." : "."}`;
+  } else {
+    text = `${v.name}, ${v.illum}% lit. Next full moon is ${moonDate(moon.nextFullMoon.time)}.`;
+  }
+  if (pass && Date.parse(pass.peak) > nowMs) text += ` It is highest at ${moonClock(pass.peak)}.`;
+  return text;
+}
+
+function moonStats(v, cloudCover) {
+  if (!v.moon) {
+    return [
+      { label: "Illumination", val: `${v.illum}%`, sub: v.name },
+      { label: "Next Full Moon", val: `In ${v.daysToFull} days`, sub: "Peak lunar light" },
+      { label: "Cloud Cover", val: `${Math.round(cloudCover)}%`, sub: "Viewing interference" },
+    ];
+  }
+  const { moon, pass, nowMs } = v;
+  const stats = [];
+  const add = (label, val, sub = "") => stats.push({ label, val, sub });
+  const dayOf = (iso) => {
+    const d = moonDaysUntil(iso, nowMs, moon.computedAt);
+    return d === 0 ? "Today" : d === 1 ? "Tomorrow" : moonDate(iso);
+  };
+
+  if (pass) {
+    add("Moonrise", moonClock(pass.rise), pass.riseDirection);
+    add("Moonset", moonClock(pass.set), dayOf(pass.set));
+  } else if (moon.status === "always_up") {
+    add("Moon Today", "Up all day", moon.nextSet ? `Sets ${moonDate(moon.nextSet)}` : "");
+  } else {
+    add("Moon Today", "Not up today", moon.nextRise ? `Rises ${moonDate(moon.nextRise)}` : "");
+  }
+
+  if (v.up) {
+    const height = pass ? Math.round(moonAltitudeAt(pass.path, nowMs)) : v.fresh ? Math.round(moon.altitude) : null;
+    if (v.fresh) add("Where to Look Now", moon.direction, `${height}° above the horizon`);
+    else add("Where to Look Now", height === null ? "Above horizon" : `${height}° up`);
+  } else {
+    const rise = pass
+      ? `Rises ${moonClock(pass.rise)}`
+      : moon.nextRise
+      ? `Rises ${moonDate(moon.nextRise)}`
+      : "";
+    add("Where to Look Now", "Below horizon", rise);
+  }
+
+  if (pass && pass.cloudCover !== null && pass.cloudCover !== undefined) {
+    const viewing = { good: "Good viewing", partly: "Partly blocked", poor: "Mostly hidden" }[pass.viewing];
+    add("Clouds Tonight", `${Math.round(pass.cloudCover)}%`, viewing || "");
+  }
+
+  const d = v.daysToFull;
+  add(
+    "Next Full Moon",
+    `${moonDate(moon.nextFullMoon.time)}, ${moonClock(moon.nextFullMoon.time)}`,
+    moon.nextFullMoon.isSupermoon ? "Supermoon" : d <= 0 ? "Tonight" : d === 1 ? "Tomorrow" : `In ${d} days`
+  );
+  if (moon.nextNewMoon) {
+    add("Next New Moon", `${moonDate(moon.nextNewMoon)}, ${moonClock(moon.nextNewMoon)}`, "Darkest skies");
+  }
+  if (moon.nextTotalEclipse) {
+    add("Total Lunar Eclipse", moonDate(moon.nextTotalEclipse.peak, true), "Next one visible here");
+  }
+  return stats;
+}
+
+function getMoonSVG(v) {
+  const f = v?.phaseFraction;
+  if (!Number.isFinite(f)) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  }
+  const outer = f > 0.5 ? 0 : 1;
+  const cos = Math.cos(f * Math.PI * 2);
+  const inner = cos < 0 ? outer : 1 - outer;
+  const rx = (Math.abs(cos) * 12.2).toFixed(2);
+  const halo = v.event
+    ? '<circle cx="16" cy="16" r="15.6" fill="rgba(251,191,36,.30)"/>'
+    : '<circle cx="16" cy="16" r="14.2" fill="rgba(232,121,249,.14)"/>';
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${halo}<g${v.southern ? ' transform="rotate(180 16 16)"' : ""}>
+    <circle cx="16" cy="16" r="12.2" fill="#1e1b4b" stroke="rgba(232,121,249,.55)" stroke-width="1.2"/>
+    <path d="M16 3.8A12.2 12.2 0 0 ${outer} 16 28.2A${rx} 12.2 0 0 ${inner} 16 3.8Z" fill="#f5d0fe"/>
+    <circle cx="12.2" cy="11.8" r="2.3" fill="rgba(168,85,247,.28)"/>
+    <circle cx="19.5" cy="14.2" r="3.1" fill="rgba(168,85,247,.26)"/>
+    <circle cx="15.2" cy="20.4" r="1.9" fill="rgba(168,85,247,.22)"/>
+    <circle cx="16" cy="16" r="12.2" fill="none" stroke="rgba(245,208,254,.65)"/></g></svg>`;
+}
+
+// Height above the horizon (0-90°) across one rise-to-set pass.
+function getMoonSkyChartSVG(v) {
+  const { pass, nowMs, up } = v;
+  const start = Date.parse(pass.rise);
+  const span = Date.parse(pass.set) - start || 1;
+  const x = (ms) => 30 + Math.max(0, Math.min(1, (ms - start) / span)) * 294;
+  const y = (alt) => 108 - (Math.max(0, Math.min(90, alt)) / 90) * 92;
+  const line = (pass.path || [])
+    .map((p) => `${x(Date.parse(p.time)).toFixed(1)},${y(Number(p.altitude)).toFixed(1)}`)
+    .join(" ");
+  const grid = [0, 45, 90]
+    .map((a) => `<line class="moon-grid" x1="30" x2="330" y1="${y(a)}" y2="${y(a)}"/><text x="24" y="${y(a) + 3}" text-anchor="end">${a}°</text>`)
+    .join("");
+  let marker = "";
+  if (up) {
+    const nx = x(nowMs).toFixed(1);
+    const ny = y(moonAltitudeAt(pass.path, nowMs)).toFixed(1);
+    const left = Number(nx) > 66;
+    marker = `<line class="moon-now-line" x1="${nx}" x2="${nx}" y1="${ny}" y2="108"/>
+      <circle class="moon-now-dot" cx="${nx}" cy="${ny}" r="5.5"/>
+      <text class="moon-now-label" x="${Number(nx) + (left ? -9 : 9)}" y="${ny - 7}" text-anchor="${left ? "end" : "start"}">NOW</text>`;
+  }
+  const peakX = Math.max(105, Math.min(250, x(Date.parse(pass.peak))));
+  return `<svg viewBox="0 0 330 130" role="img" aria-label="Moon height from rise to set">
+    <defs><linearGradient id="zus-moon-sky" x2="0" y2="1"><stop stop-color="#818cf8" stop-opacity=".45"/><stop offset="1" stop-color="#818cf8" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<polygon points="30,108 ${line} 324,108" fill="url(#zus-moon-sky)"/>
+    <polyline points="${line}" fill="none" stroke="#818cf8" stroke-width="2.4"/>${marker}
+    <text x="30" y="125">${moonClock(pass.rise)}</text>
+    <text x="${peakX.toFixed(1)}" y="125" text-anchor="middle">${moonClock(pass.peak)}</text>
+    <text x="328" y="125" text-anchor="end">${moonClock(pass.set)}</text></svg>`;
+}
+
+// Top: Earth, the moon and the gap at one true scale, with a tick per Earth width.
+// Bottom: tonight's disc against an average one, also at true relative size.
+function getMoonDistanceSVG(v) {
+  const { moon, nowMs } = v;
+  const near = moon.orbitClosest;
+  const far = moon.orbitFarthest;
+  const km = Number(moon.distanceKm);
+  const miles = (state.settings?.distanceUnit || (state.useImperial ? "mi" : "km")) === "mi";
+  const unit = miles ? "mi" : "km";
+  const fmt = (n) => Math.round(Number(n) * (miles ? 0.621371 : 1)).toLocaleString("en-US");
+  const earthKm = 12742;
+  const moonKm = 3474;
+  const scale = 314 / 407000; // a little past the farthest the moon ever gets
+  const xAt = (n) => (10 + Number(n) * scale).toFixed(2);
+  const earthW = earthKm * scale;
+  const earths = Math.floor((km - earthKm / 2 - moonKm / 2) / earthKm);
+  const start = 10 + earthW / 2;
+  const ticks = Array.from({ length: earths }, (_, i) => `M${(start + (i + 1) * earthW).toFixed(2)} 23.5v5`).join("");
+  const size = 384400 / km;
+  const sizePct = Math.round((size - 1) * 100);
+  const pct = Math.round(Number(moon.closerThanAveragePct));
+  const sizeText = sizePct
+    ? `Looks ${Math.abs(sizePct)}% ${sizePct > 0 ? "wider" : "narrower"} than average`
+    : "Looks its average size";
+  const compared = pct
+    ? `${Math.abs(pct)}% ${pct > 0 ? "closer" : "farther"} than average`
+    : "About its average distance";
+  const trend =
+    Date.parse(near.time) > nowMs
+      ? `Getting closer until ${moonDate(near.time)}`
+      : `Moving away until ${moonDate(far.time)}`;
+  return `<div class="moon-distance"><div class="tile-modal-chart-header">
+    <span class="section-kicker">Distance From Earth</span>
+    <span class="tile-modal-badge tile-modal-spread-badge">Now ${fmt(km)} ${unit}</span></div>
+    <svg viewBox="0 0 330 140" role="img" aria-label="Moon distance from Earth to scale, ${fmt(km)} ${unit}">
+    <path class="moon-ruler" d="M${start.toFixed(2)} 26H${xAt(km)}${ticks}"/>
+    <circle cx="10" cy="26" r="${(earthW / 2).toFixed(2)}" fill="#38bdf8"/>
+    <circle cx="${xAt(km)}" cy="26" r="${((moonKm * scale) / 2).toFixed(2)}" fill="#f5d0fe"/>
+    <path d="M${xAt(near.distanceKm)} 34v4H${xAt(far.distanceKm)}v-4" fill="none" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="5" y="13">Earth</text>
+    <text x="${((start + Number(xAt(km))) / 2).toFixed(1)}" y="13" text-anchor="middle">${earths} Earths fit in between</text>
+    <text x="${Math.min(Number(xAt(km)), 314)}" y="13" text-anchor="middle">Moon</text>
+    <text x="5" y="53">True to scale</text>
+    <text x="324" y="53" text-anchor="end">This orbit: ${fmt(near.distanceKm)} to ${fmt(far.distanceKm)} ${unit}</text>
+    <g transform="translate(34 108) scale(${((23 * size) / 12.2).toFixed(4)})"><circle r="12.2" fill="#f5d0fe"/>
+      <circle cx="-3.8" cy="-4.2" r="2.3" fill="rgba(168,85,247,.28)"/><circle cx="3.5" cy="-1.8" r="3.1" fill="rgba(168,85,247,.26)"/><circle cx="-.8" cy="4.4" r="1.9" fill="rgba(168,85,247,.22)"/></g>
+    <circle cx="34" cy="108" r="23" fill="none" stroke="${size >= 1 ? "#4f46e5" : "#c7d2fe"}" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <text class="moon-value" x="75" y="94">${sizeText}</text>
+    <text x="75" y="110">${compared} • Ring = average size</text>
+    <text x="75" y="125">${trend}</text></svg></div>`;
 }
 
 function calcCloudCeilingFt(w) {
@@ -9333,17 +9717,18 @@ function computeTileSummary(tileId, w) {
       };
     }
     case "moon": {
-      const lun = calcLunarMetrics(Date.now());
+      const v = getMoonView(w);
       return {
         tile: "moon",
         label: "Moon",
         plainLabel: "Moon Phase",
-        value: `${lun.illuminationPct}%`,
-        cardValue: lun.phaseName,
-        badge: `${lun.illuminationPct}% Illum`,
-        pillClass: "pill-violet",
-        pct: lun.illuminationPct,
-        sub: `Next full moon in ${lun.daysToFullMoon} days`,
+        value: `${v.illum}%`,
+        cardValue: v.name,
+        badge: v.eclipse ? "Eclipse" : v.event || `${v.illum}% Illum`,
+        pillClass: v.event ? "pill-gold" : "pill-violet",
+        cardClass: v.event ? "moon-event" : "",
+        pct: v.illum,
+        sub: moonCaption(v),
       };
     }
     case "stations":
@@ -14148,6 +14533,7 @@ function parseWeatherData(
     localStationName: zCur?.localStationName ?? null,
     localStationWx: zCur?.localStationWx ?? null,
     dominantModel: zCur?.dominantModel ?? null,
+    moon: zusWeather?.moon ?? null,
     nearbyStations: Array.isArray(zusWeather?.nearbyStations) ? zusWeather.nearbyStations : [],
     alerts,
     nowcastSummary: zusWeather?.nowcast?.summaryText ?? zCur?.nowcastSummary ?? null,
@@ -17379,8 +17765,13 @@ function openTileDetailModal(tileType) {
 
   const next24 = (w.hourly || []).slice(0, 24);
   let chartMode = "temp";
+  let moonChart = null;
   let jumpLabel = "View on 10-Day Forecast Curve ↗";
   let stats = [];
+  primaryEl.classList.remove("moon-hero");
+  badgeEl.classList.remove("moon-gold-badge");
+  chartScrollEl?.classList.remove("moon-sky-chart");
+  chartLabelEl?.parentElement?.removeAttribute("hidden");
 
   const accentMap = {
     aqi: "#34d399",
@@ -17708,19 +18099,19 @@ function openTileDetailModal(tileType) {
 
     case "stargazing": {
       const sg = calcStargazingMetrics(w);
-      const lun = calcLunarMetrics(Date.now());
+      const lun = getMoonView(w);
       kickerEl.textContent = "NIGHT SKY OUTLOOK";
       titleEl.textContent = "Stargazing";
       primaryEl.textContent = `${sg.score}% Viewable`;
       badgeEl.textContent = sg.seeingLabel === "Obscured" ? "Sky Obscured" : `${sg.seeingLabel} Seeing`;
       sheet.style.setProperty("--modal-accent", "#a78bfa");
-      narrativeEl.textContent = `${sg.rating} night-sky viewing (${sg.score}% viewable) with ${Math.round(w.cloudCover)}% cloud cover and ${lun.illuminationPct}% moon illumination.`;
+      narrativeEl.textContent = `${sg.rating} night-sky viewing (${sg.score}% viewable) with ${Math.round(w.cloudCover)}% cloud cover and ${lun.illum}% moon illumination.`;
       chartMode = "clouds";
       jumpLabel = "View Cloud Cover on 10-Day Timeline ↗";
       stats = [
         { label: "Viewable Sky", val: `${sg.score}% (${sg.rating})`, sub: "Clarity score" },
         { label: "Cloud Cover", val: `${Math.round(w.cloudCover)}%`, sub: "Sky obscuration" },
-        { label: "Moon Glare", val: `${lun.illuminationPct}% (${lun.phaseName})`, sub: "Lunar brightness" },
+        { label: "Moon Glare", val: `${lun.illum}% (${escapeHtml(lun.name)})`, sub: "Lunar brightness" },
         { label: "Seeing", val: sg.seeingLabel, sub: "Atmospheric steadiness" },
       ];
       break;
@@ -17765,21 +18156,23 @@ function openTileDetailModal(tileType) {
     }
 
     case "moon": {
-      const lun = calcLunarMetrics(Date.now());
+      const v = getMoonView(w);
       kickerEl.textContent = "LUNAR CYCLE";
       titleEl.textContent = "Moon Phase";
-      primaryEl.textContent = lun.phaseName;
-      badgeEl.textContent = `${lun.illuminationPct}% Illuminated`;
+      primaryEl.classList.add("moon-hero");
+      primaryEl.innerHTML = `${getMoonSVG(v)}<span>${escapeHtml(v.name)}</span>`;
+      badgeEl.textContent = v.event || `${v.illum}% Illuminated`;
+      badgeEl.classList.toggle("moon-gold-badge", Boolean(v.event));
       sheet.style.setProperty("--modal-accent", "#818cf8");
-      narrativeEl.textContent = `${lun.phaseName} at ${lun.illuminationPct}% illumination, with the next Full Moon in ${lun.daysToFullMoon} days.`;
+      narrativeEl.textContent = moonNarrative(v);
       chartMode = "clouds";
       jumpLabel = "View Night Cloud Cover on 10-Day Timeline ↗";
-      stats = [
-        { label: "Illumination", val: `${lun.illuminationPct}%`, sub: lun.phaseName },
-        { label: "Lunar Age", val: `Day ${lun.ageDays}`, sub: "29.5-day synodic cycle" },
-        { label: "Next Full Moon", val: `In ${lun.daysToFullMoon} days`, sub: "Peak lunar light" },
-        { label: "Cloud Cover", val: `${Math.round(w.cloudCover)}%`, sub: "Viewing interference" },
-      ];
+      stats = moonStats(v, w.cloudCover).map((s) => ({
+        label: escapeHtml(s.label),
+        val: escapeHtml(s.val),
+        sub: escapeHtml(s.sub),
+      }));
+      moonChart = v.moon ? v : null;
       break;
     }
 
@@ -17875,7 +18268,21 @@ function openTileDetailModal(tileType) {
   }
 
   // Render 24-hour mini curve + model envelope inside the modal
-  if (chartSecEl && chartScrollEl && next24.length) {
+  if (tileType === "moon" && chartSecEl && chartScrollEl) {
+    chartSecEl.toggleAttribute("hidden", !moonChart);
+    if (moonChart) {
+      const { pass, up, nowMs, moon } = moonChart;
+      const tonight = pass && (up || moonDaysUntil(pass.rise, nowMs, moon.computedAt) === 0);
+      const headerEl = chartLabelEl?.parentElement;
+      headerEl?.toggleAttribute("hidden", !pass);
+      if (pass && chartLabelEl) chartLabelEl.textContent = `Height in the Sky${tonight ? " Tonight" : ""}`;
+      if (pass && spreadBadgeEl) spreadBadgeEl.textContent = `Highest ${Math.round(pass.peakAltitude)}°`;
+      delete chartScrollEl._hourlyData;
+      chartScrollEl.classList.add("moon-sky-chart");
+      chartScrollEl.scrollLeft = 0;
+      chartScrollEl.innerHTML = (pass ? getMoonSkyChartSVG(moonChart) : "") + getMoonDistanceSVG(moonChart);
+    }
+  } else if (chartSecEl && chartScrollEl && next24.length) {
     chartSecEl.removeAttribute("hidden");
     const desc = getHourlyMetricDescriptor(chartMode);
     if (chartLabelEl) {
@@ -19587,7 +19994,7 @@ function getTelemetryIconSvg(tileId) {
     case "stargazing":
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3-1.9 5.8L4.3 10.7l5.8 1.9L12 18.4l1.9-5.8 5.8-1.9-5.8-1.9L12 3Z"/></svg>';
     case "moon":
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      return getMoonSVG(getMoonView(state.weather));
     case "cloud_ceiling":
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
     case "fire":
@@ -19638,9 +20045,9 @@ function renderCustomBentoGridIfActive(w) {
   ids.forEach((id) => {
     const s = computeTileSummary(id, w);
     const meta = ZUS_TILE_META[id] || { label: s.plainLabel || id, color: "#58c7ff" };
-    const cardTitle = id === "solar" ? s.label : meta.label;
+    const cardTitle = id === "solar" || id === "moon" ? s.label : meta.label;
     const card = document.createElement("article");
-    card.className = "detail-card liquid-glass interactive-tile custom-pro-tile";
+    card.className = `detail-card liquid-glass interactive-tile custom-pro-tile ${s.cardClass || ""}`;
     card.dataset.tile = s.tile;
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");

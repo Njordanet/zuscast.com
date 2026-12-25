@@ -7147,3 +7147,97 @@ html:not(.sky-phase-twilight):not(.sky-phase-night) .detail-card-top .section-ki
     grid-template-columns: 1fr;
   }
 }
+
+/* Moon tile and detail sheet */
+.pill-gold {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+}
+
+.detail-card.moon-event {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.tile-modal-primary.moon-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5rem;
+}
+
+.moon-hero svg {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.tile-modal-badge.moon-gold-badge {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.38);
+}
+
+.hourly-chart-scroll.tile-modal-chart-scroll.moon-sky-chart {
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.moon-sky-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.moon-sky-chart text {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: rgba(214, 226, 240, 0.86);
+}
+
+.moon-sky-chart .moon-grid {
+  stroke: rgba(255, 255, 255, 0.13);
+  stroke-dasharray: 3 4;
+}
+
+.moon-sky-chart .moon-ruler {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.28);
+}
+
+.moon-sky-chart .moon-value {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #f8fafc;
+}
+
+.moon-sky-chart .moon-distance:not(:first-child) {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.moon-sky-chart .moon-distance svg {
+  margin-top: 12px;
+}
+
+.tile-modal-chart-header[hidden] {
+  display: none;
+}
+
+.moon-sky-chart .moon-now-line {
+  stroke: #58c7ff;
+  stroke-dasharray: 2 3;
+}
+
+.moon-sky-chart .moon-now-dot {
+  fill: #fff;
+  stroke: #58c7ff;
+  stroke-width: 2.5;
+}
+
+.moon-sky-chart .moon-now-label {
+  fill: #58c7ff;
+}
