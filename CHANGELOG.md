@@ -2,6 +2,12 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.15.1] - 2026-12-27
+
+### Updated Terms & Privacy Policy
+- **Pro Without an Account**: The terms and privacy policy now explain that ZüsCast Pro can be bought, used, and restored without an account, and how a purchase is linked if you sign in.
+- **Diagnostics Choice**: The privacy policy now explains that anonymous analytics and crash reports can both be turned off in the app.
+
 ## [v1.15.0] - 2026-12-24
 
 ### Richer Moon Tile
