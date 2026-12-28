@@ -2,6 +2,11 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.16.1] - 2026-12-28
+
+### Clearer Privacy Policy
+- **Purchases**: The privacy policy now explains what we keep about purchases for our sales totals, and that these records don't include your name, email, account, device, or your device's location.
+
 ## [v1.16.0] - 2026-12-28
 
 ### New Liquid Glass Look
