@@ -2,6 +2,14 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.16.0] - 2026-12-28
+
+### New Liquid Glass Look
+- **Matches the App**: Cards, search, buttons, menus, radar controls, detail sheets, and settings now share the app's glass, with a curved white edge and frosted white selections.
+- **Light & Dark Glass**: Light is a clear azure that lets the sky through, and dark is a near-black smoke. Both follow your Appearance setting.
+- **Easier to Read**: Small labels and status badges have stronger contrast on bright days, and the glass turns nearly solid if your device is set to reduce transparency.
+- **Matching Pages**: The privacy, support, and terms pages have the same look.
+
 ## [v1.15.2] - 2026-12-28
 
 ### Clearer Privacy Policy

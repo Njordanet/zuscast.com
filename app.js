@@ -12863,7 +12863,7 @@ function renderSpatialSettingsBody() {
     bodyEl.innerHTML = `
       <div class="account-profile-card">
         <div class="account-profile-header">
-          <div class="account-avatar-circle" style="background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.4);color:#58c7ff;">Z</div>
+          <div class="account-avatar-circle" style="background:var(--glass-select-fill);border:1px solid var(--glass-select-edge);color:var(--glass-active-color);">Z</div>
           <div class="account-profile-info">
             <div class="account-profile-name-row">
               <span class="account-label">${escapeHtml(maskEmailOrId(session.user.email || session.user.id))}</span>
