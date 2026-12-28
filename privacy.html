@@ -202,7 +202,7 @@
       <p class="subtitle">
         You should never have to trade your personal location history just to check the forecast. ZüsCast is built with zero ad trackers, zero data broker sharing, and ephemeral location requests.
       </p>
-      <p class="meta">Effective Date: December 27, 2026 &bull; Applies to ZüsCast for iOS, Android, and Web (zuscast.com)</p>
+      <p class="meta">Effective Date: December 28, 2026 &bull; Applies to ZüsCast for iOS, Android, and Web (zuscast.com)</p>
     </section>
 
     <div class="clause-grid">
@@ -211,9 +211,9 @@
           <h2>1. How Your Location Is Used</h2>
           <span class="badge">Ephemeral GPS</span>
         </div>
-        <p class="summary">Used strictly to fetch local forecasts, radar imagery, and minute-by-minute precipitation for where you are.</p>
+        <p class="summary">Used to show the weather where you are, keep widgets and alerts current, and check weather reports you choose to send.</p>
         <p class="detail">
-          When you grant location access on iOS, Android, or the web, your latitude and longitude are used solely to request live weather telemetry, radar tiles, and city geocoding. Your coordinates are never linked to your personal identity, never stored in a persistent location history trail, and never shared with advertisers.
+          When you grant location access on iOS, Android, or the web, your latitude and longitude are used to request live weather, radar, and your city name. Our server keeps a location, rounded to about 1 km, for notifications, widgets, and Live Activities (see section 5), and with any weather or app report you send. Reports are saved without your name, email, or account ID. Our server doesn't save your exact position or build a history of where you've been, and we never share your location with advertisers.
         </p>
       </article>
 
@@ -252,12 +252,12 @@
 
       <article class="clause-card">
         <div class="clause-header">
-          <h2>5. Optional Push Notifications &amp; Coarse Grid Privacy</h2>
-          <span class="badge">Anonymous Push</span>
+          <h2>5. Optional Notifications, Widgets &amp; Rounded Location</h2>
+          <span class="badge">Rounded to ~1 km</span>
         </div>
-        <p class="summary">Severe weather and precipitation alerts stay strictly per-device and use coarse ~5 km grid coordinates.</p>
+        <p class="summary">Alerts, widgets, and Live Activities use your device's latest location, rounded to about 1 km.</p>
         <p class="detail">
-          If you opt into weather notifications, ZüsCast registers an anonymous per-device push token alongside coarse coordinates rounded to 0.05° (~5 km) to evaluate severe weather and rain alerts. Alert registrations stay strictly per-device, are overwritten in-place whenever your coarse location changes without retaining historical movement logs, and can be disabled at any time in Settings.
+          <strong>Notifications</strong> and <strong>Live Activities</strong> are optional. While they are on, our server keeps your device's latest location, rounded to about 1 km, with the push token needed to reach your device and, for notifications, a random device ID and any cities you choose for alerts. If you turn notifications off, the location and cities are removed the next time the app connects. <strong>Widgets</strong>: when you use the app with location on, our server also holds your latest rounded location in temporary memory with a random device ID, so widgets are ready and up to date. It stays there until a new location replaces it or the server restarts. None of this is stored with your name, email, or ZüsCast account, and each new location replaces the last one, so there is no movement history.
         </p>
       </article>
 

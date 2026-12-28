@@ -2,6 +2,12 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.15.2] - 2026-12-28
+
+### Clearer Privacy Policy
+- **Location**: The privacy policy now explains which features keep a location rounded to about 1 km, how it is linked to a device, and when it is removed.
+- **Weather Reports**: It also explains that weather and app reports are saved without your account.
+
 ## [v1.15.1] - 2026-12-27
 
 ### Updated Terms & Privacy Policy
