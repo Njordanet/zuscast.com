@@ -2,6 +2,11 @@
 
 All notable changes to `zuscast.com` will be documented in this file.
 
+## [v1.16.2] - 2026-12-29
+
+### Updated Terms for Individual, Family & Lifetime Plans
+- **Terms of Use**: Added Individual and Family Sharing subscription details, updated Lifetime to a one-person purchase, and clarified cross-platform account linking for up to 5 Apple Family Sharing members plus the purchaser.
+
 ## [v1.16.1] - 2026-12-28
 
 ### Clearer Privacy Policy
